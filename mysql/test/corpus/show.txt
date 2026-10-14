@@ -269,3 +269,19 @@ SELECT id FROM t WHERE active = @@global_flag;
           left: (field
             name: (identifier))
           right: (user_variable))))))
+
+================================================================================
+MySQL: SHOW DATABASES LIKE
+================================================================================
+
+SHOW DATABASES LIKE 'a%';
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (show_statement
+      (keyword_show)
+      (keyword_databases)
+      (keyword_like)
+      (literal))))

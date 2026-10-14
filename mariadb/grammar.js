@@ -1,5 +1,5 @@
 import mysql from '../mysql/grammar.js';
-import { make_keyword } from '../grammar/helpers.js';
+import { comma_list, make_keyword } from '../grammar/helpers.js';
 import mariadb_temporal_rules from './grammar/temporal.js';
 import mariadb_versioning_rules from './grammar/versioning.js';
 import mariadb_returning_rules from './grammar/returning.js';
@@ -10,6 +10,9 @@ export default grammar(mysql, {
   name: 'mariadb_sql',
 
   conflicts: $ => [
+    // Standalone transaction control and the transaction block share
+    // their opening until the statement ends (base transaction_statement).
+    [$.transaction, $.transaction_statement],
     [$.object_reference, $._qualified_field],
     [$.field, $._qualified_field],
     [$._column, $._qualified_field],
@@ -33,6 +36,34 @@ export default grammar(mysql, {
   ],
 
   rules: {
+
+    // MariaDB reads a table value constructor as a query of its own:
+    // VALUES (1, 'a'), (2, 'b')
+    statement: ($, previous) => choice(previous, $.values),
+
+    // MySQL's FROM plus the ANSI OFFSET … FETCH paging MariaDB supports
+    // (10.6+), FETCH FIRST n ROWS WITH TIES included
+    from: $ => prec.right(seq(
+      $.keyword_from,
+      optional($.keyword_only),
+      comma_list($.relation, true),
+      optional($.index_hint),
+      repeat(
+        choice(
+          $.join,
+          $.cross_join,
+          $.lateral_join,
+          $.lateral_cross_join,
+        ),
+      ),
+      optional($.where),
+      optional($.group_by),
+      optional($.having),
+      optional($.window_clause),
+      optional($.order_by),
+      optional(choice($.limit, $.offset_fetch_clause)),
+      optional($.into_outfile),
+    )),
 
     _create_statement: $ => seq(
       choice(

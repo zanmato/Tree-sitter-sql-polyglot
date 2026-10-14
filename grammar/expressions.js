@@ -1,4 +1,4 @@
-import { optional_parenthesis, paren_list, wrapped_in_parenthesis } from "./helpers.js";
+import { make_keyword, optional_parenthesis, paren_list, wrapped_in_parenthesis } from "./helpers.js";
 
 export default {
 
@@ -294,6 +294,8 @@ export default {
       // `is (not distinct from)` with a unary `not`
       [$.distinct_from, 'binary_is'],
       [$.not_distinct_from, 'binary_is'],
+      // ANSI datetime conversion: ts AT TIME ZONE 'UTC'
+      [$.at_time_zone, 'binary_other'],
     ].map(([operator, precedence]) =>
       prec.left(precedence, seq(
         field('left', $._expression),
@@ -453,6 +455,12 @@ export default {
     1,
     $._single_quote_string,
   ),
+  // One token, so longest match tells it from other clauses that start with
+  // AT after an expression (HANA `ON expr AT LOCATION`) without lookahead.
+  at_time_zone: _ => token(seq(
+    make_keyword("at"), /\s+/, make_keyword("time"), /\s+/, make_keyword("zone"),
+  )),
+
   _natural_number: _ => /\d+/,
   _integer: $ => seq(
     optional(choice("-", "+")),

@@ -44,3 +44,19 @@ PRAGMA integrity_check(10);
       name: (object_reference
         name: (identifier))
       value: (literal))))
+
+================================================================================
+SQLite: PRAGMA set to ON
+================================================================================
+
+PRAGMA foreign_keys = ON;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (pragma_statement
+      (keyword_pragma)
+      name: (object_reference
+        name: (identifier))
+      value: (keyword_on))))

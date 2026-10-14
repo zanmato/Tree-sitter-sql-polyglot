@@ -14,6 +14,9 @@ export default grammar(bigquery, {
   // conflicts do not propagate from the parent; bigquery's list is copied
   // verbatim, followed by Spanner-specific entries.
   conflicts: $ => [
+    // Standalone transaction control and the transaction block share
+    // their opening until the statement ends (base transaction_statement).
+    [$.transaction, $.transaction_statement],
     // bigquery conflicts (copied verbatim)
     [$.object_reference, $._qualified_field],
     [$.field, $._qualified_field],

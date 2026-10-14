@@ -128,13 +128,4 @@ export default {
     optional($.as_of_clause),
   )),
 
-  // DROP OWNED BY role [, …] [CASCADE | RESTRICT]
-  drop_owned_by_statement: $ => prec.right(seq(
-    $.keyword_drop,
-    $.keyword_owned,
-    $.keyword_by,
-    comma_list(field('role', $.identifier), true),
-    optional($._drop_behavior),
-  )),
-
 };

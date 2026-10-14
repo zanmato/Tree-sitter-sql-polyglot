@@ -82,3 +82,71 @@ SELECT {};
       (select_expression
         (term
           value: (struct_literal))))))
+
+================================================================================
+DuckDB: list literals
+================================================================================
+
+SELECT [1, 2, 3], [], [[1, 2], [3]];
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (list_literal
+            (literal)
+            (literal)
+            (literal)))
+        (term
+          value: (list_literal))
+        (term
+          value: (list_literal
+            (list_literal
+              (literal)
+              (literal))
+            (list_literal
+              (literal))))))))
+
+================================================================================
+DuckDB: array, STRUCT and MAP column types
+================================================================================
+
+CREATE TABLE t (tags VARCHAR[], meta STRUCT(a INTEGER, b VARCHAR), m MAP(VARCHAR, INTEGER));
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (create_table
+      (keyword_create)
+      (keyword_table)
+      (object_reference
+        name: (identifier))
+      (column_definitions
+        (column_definition
+          name: (identifier)
+          type: (varchar
+            (keyword_varchar))
+          type: (array_size_definition))
+        (column_definition
+          name: (identifier)
+          type: (struct_type
+            (keyword_struct)
+            field_name: (identifier)
+            field_type: (int
+              (keyword_int))
+            field_name: (identifier)
+            field_type: (varchar
+              (keyword_varchar))))
+        (column_definition
+          name: (identifier)
+          type: (map_type
+            (keyword_map)
+            key_type: (varchar
+              (keyword_varchar))
+            value_type: (int
+              (keyword_int))))))))

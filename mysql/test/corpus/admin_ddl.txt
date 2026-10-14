@@ -335,3 +335,51 @@ DROP RESOURCE GROUP rg1 FORCE
       (keyword_group)
       name: (identifier)
       (keyword_force))))
+
+================================================================================
+MySQL: DROP TEMPORARY TABLE and several tables
+================================================================================
+
+DROP TEMPORARY TABLE tmp; DROP TABLE IF EXISTS a, mydb.b CASCADE;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (drop_table
+      (keyword_drop)
+      (keyword_temporary)
+      (keyword_table)
+      (object_reference
+        name: (identifier))))
+  (statement
+    (drop_table
+      (keyword_drop)
+      (keyword_table)
+      (keyword_if)
+      (keyword_exists)
+      (object_reference
+        name: (identifier))
+      (object_reference
+        schema: (identifier)
+        name: (identifier))
+      (keyword_cascade))))
+
+================================================================================
+MySQL: DROP TRIGGER
+================================================================================
+
+DROP TRIGGER IF EXISTS mydb.my_trigger;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (drop_trigger
+      (keyword_drop)
+      (keyword_trigger)
+      (keyword_if)
+      (keyword_exists)
+      (object_reference
+        schema: (identifier)
+        name: (identifier)))))

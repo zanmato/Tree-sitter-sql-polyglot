@@ -46,3 +46,59 @@ UNPIVOT t ON (jan, feb, mar) INTO NAME month VALUE sales;
       name_col: (identifier)
       (keyword_value)
       value_col: (identifier))))
+
+================================================================================
+DuckDB: UNPIVOT over a bare column list
+================================================================================
+
+UNPIVOT sales ON jan, feb INTO NAME month VALUE amount;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (unpivot_statement
+      (keyword_unpivot)
+      (object_reference
+        name: (identifier))
+      (keyword_on)
+      col: (identifier)
+      col: (identifier)
+      (keyword_into)
+      (keyword_name)
+      name_col: (identifier)
+      (keyword_value)
+      value_col: (identifier))))
+
+================================================================================
+DuckDB: PIVOT in FROM
+================================================================================
+
+SELECT * FROM (PIVOT sales ON year USING sum(amount));
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (all_fields))))
+    (from
+      (keyword_from)
+      (relation
+        (pivot_statement
+          (keyword_pivot)
+          (object_reference
+            name: (identifier))
+          (keyword_on)
+          pivot_col: (field
+            name: (identifier))
+          (keyword_using)
+          agg: (invocation
+            (object_reference
+              name: (identifier))
+            parameter: (term
+              value: (field
+                name: (identifier)))))))))

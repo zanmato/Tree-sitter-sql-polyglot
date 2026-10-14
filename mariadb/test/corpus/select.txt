@@ -1,0 +1,90 @@
+================================================================================
+MariaDB: standalone VALUES
+================================================================================
+
+VALUES (1, 'a'), (2, 'b');
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (values
+      (keyword_values)
+      (list
+        (literal)
+        (literal))
+      (list
+        (literal)
+        (literal)))))
+
+================================================================================
+MariaDB: OFFSET FETCH
+================================================================================
+
+SELECT a FROM t ORDER BY a OFFSET 5 ROWS FETCH NEXT 5 ROWS ONLY;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (field
+            name: (identifier)))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier)))
+      (order_by
+        (keyword_order)
+        (keyword_by)
+        (order_target
+          (field
+            name: (identifier))))
+      (offset_fetch_clause
+        (keyword_offset)
+        (literal)
+        (keyword_rows)
+        (keyword_fetch)
+        (keyword_next)
+        (literal)
+        (keyword_rows)
+        (keyword_only)))))
+
+================================================================================
+MariaDB: FETCH WITH TIES
+================================================================================
+
+SELECT a FROM t ORDER BY a FETCH FIRST 1 ROW WITH TIES;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (field
+            name: (identifier)))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier)))
+      (order_by
+        (keyword_order)
+        (keyword_by)
+        (order_target
+          (field
+            name: (identifier))))
+      (offset_fetch_clause
+        (keyword_fetch)
+        (keyword_first)
+        (literal)
+        (keyword_row)
+        (keyword_with)
+        (keyword_ties)))))

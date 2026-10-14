@@ -10,6 +10,7 @@
 ; MySQL SHOW / DESCRIBE
 [
   (keyword_databases)
+  (keyword_catalog)
   (keyword_processlist)
   (keyword_status)
   (keyword_warnings)

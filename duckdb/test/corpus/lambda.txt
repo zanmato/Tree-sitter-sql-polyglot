@@ -114,3 +114,54 @@ SELECT [x * 2 FOR x IN range(10)];
                 name: (identifier))
               parameter: (term
                 value: (literal)))))))))
+
+================================================================================
+DuckDB: lambdas over list literals
+================================================================================
+
+SELECT list_transform([1, 2], x -> x + 1), list_reduce([1, 2, 3], (acc, x) -> acc + x);
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (invocation
+            (object_reference
+              name: (identifier))
+            parameter: (term
+              value: (list_literal
+                (literal)
+                (literal)))
+            parameter: (term
+              value: (lambda_expression
+                param: (identifier)
+                body: (binary_expression
+                  left: (field
+                    name: (identifier))
+                  right: (literal))))))
+        (term
+          value: (invocation
+            (object_reference
+              name: (identifier))
+            parameter: (term
+              value: (list_literal
+                (literal)
+                (literal)
+                (literal)))
+            parameter: (term
+              value: (binary_expression
+                left: (list
+                  (field
+                    name: (identifier))
+                  (field
+                    name: (identifier)))
+                operator: (op_other)
+                right: (binary_expression
+                  left: (field
+                    name: (identifier))
+                  right: (field
+                    name: (identifier)))))))))))

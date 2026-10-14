@@ -12,22 +12,8 @@ export default {
     ),
   ),
 
-  _transaction_mode: $ => seq(
-    $.keyword_isolation,
-    $.keyword_level,
-    choice(
-      $.keyword_serializable,
-      seq($.keyword_repeatable, $.keyword_read),
-      seq($.keyword_read, $.keyword_committed),
-      seq($.keyword_read, $.keyword_uncommitted),
-    ),
-    choice(
-      seq($.keyword_read, $.keyword_write),
-      seq($.keyword_read, $.keyword_only),
-    ),
-    optional($.keyword_not),
-    $.keyword_deferrable,
-  ),
+  // ANSI: one or more transaction modes, separated by commas
+  _transaction_mode: $ => comma_list($.transaction_mode, true),
 
   reset_statement: $ => seq(
     $.keyword_reset,

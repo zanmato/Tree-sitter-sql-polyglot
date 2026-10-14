@@ -14,6 +14,9 @@ export default grammar(base, {
   name: 'tsql',
 
   conflicts: $ => [
+    // Standalone transaction control and the transaction block share
+    // their opening until the statement ends (base transaction_statement).
+    [$.transaction, $.transaction_statement],
     [$.object_reference, $._qualified_field],
     [$.field, $._qualified_field],
     [$._column, $._qualified_field],
@@ -44,12 +47,65 @@ export default grammar(base, {
     program: $ => seq(
       repeat(
         seq(
-          choice($.transaction, $.statement),
+          choice($.transaction, $.transaction_statement, $.statement),
           choice(';', $.keyword_go),
         ),
       ),
-      optional(choice($.transaction, $.statement)),
+      optional(choice($.transaction, $.transaction_statement, $.statement)),
     ),
+
+    // Transaction control sent on its own. A bare BEGIN opens a statement
+    // block in T-SQL, so the transaction is spelled out:
+    // BEGIN TRAN[SACTION] [name], COMMIT [TRAN [name]], ROLLBACK [TRAN [name]]
+    transaction_statement: $ => prec.right(choice(
+      seq(
+        $.keyword_begin,
+        $.keyword_transaction,
+        optional(field('name', $.identifier)),
+      ),
+      seq(
+        choice($.keyword_commit, $.keyword_rollback),
+        optional(seq(
+          choice($.keyword_transaction, $.keyword_work),
+          optional(field('name', $.identifier)),
+        )),
+      ),
+    )),
+
+    _drop_statement: $ => seq(
+      choice(
+        $.drop_table,
+        $.drop_view,
+        $.drop_materialized_view,
+        $.drop_index,
+        $.drop_type,
+        $.drop_schema,
+        $.drop_database,
+        $.drop_role,
+        $.drop_sequence,
+        $.drop_function,
+        $.drop_procedure,
+        $.drop_trigger,
+      ),
+    ),
+
+    // DROP TRIGGER [IF EXISTS] [schema.]name [, …] [ON {DATABASE | ALL SERVER}]
+    drop_trigger: $ => prec.right(seq(
+      $.keyword_drop,
+      $.keyword_trigger,
+      optional($._if_exists),
+      comma_list($.object_reference, true),
+      optional(seq(
+        $.keyword_on,
+        choice($.keyword_database, seq($.keyword_all, $.keyword_server)),
+      )),
+    )),
+
+    // CHECKPOINT [duration in seconds]
+    checkpoint_statement: $ => prec.right(seq(
+      $.keyword_checkpoint,
+      optional(alias($._natural_number, $.literal)),
+    )),
 
     // ── Statement ─────────────────────────────────────────────────────────────
     statement: $ => seq(
@@ -100,6 +156,7 @@ export default grammar(base, {
         $.backup_statement,
         $.open_key_statement,
         $.sensitivity_classification_statement,
+        $.checkpoint_statement,
       ),
     ),
 
@@ -315,6 +372,7 @@ export default grammar(base, {
     keyword_try:              _ => token(prec(1, make_keyword("try"))),
     keyword_catch:            _ => token(prec(1, make_keyword("catch"))),
     keyword_go:               _ => token(prec(1, make_keyword("go"))),
+    keyword_checkpoint:       _ => token(prec(1, make_keyword("checkpoint"))),
     keyword_bulk:             _ => token(prec(1, make_keyword("bulk"))),
     keyword_openrowset:       _ => token(prec(1, make_keyword("openrowset"))),
     keyword_nolock:           _ => token(prec(1, make_keyword("nolock"))),

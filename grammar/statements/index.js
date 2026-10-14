@@ -27,7 +27,16 @@ export default {
       optional_parenthesis($._dml_read),
       $._transaction_statement,
       $.declare_cursor_statement,
+      $.call_statement,
+      // ANSI <table value constructor> as a query of its own
+      $.values,
     ),
+  ),
+
+  // ANSI CALL routine(arguments)
+  call_statement: $ => seq(
+    $.keyword_call,
+    $.invocation,
   ),
 
   // ANSI DECLARE CURSOR (ISO E121, Core): DECLARE name [[NO] SCROLL] CURSOR

@@ -2767,3 +2767,87 @@ SELECT * FROM "table_name";
       (relation
         (object_reference
           name: (identifier))))))
+
+================================================================================
+Standalone VALUES
+================================================================================
+
+VALUES (1, 'a'), (2, 'b');
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (values
+      (keyword_values)
+      (list
+        (literal)
+        (literal))
+      (list
+        (literal)
+        (literal)))))
+
+================================================================================
+Null ordering without a direction
+================================================================================
+
+SELECT a FROM t ORDER BY a DESC NULLS LAST, b NULLS FIRST;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (field
+            name: (identifier)))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier)))
+      (order_by
+        (keyword_order)
+        (keyword_by)
+        (order_target
+          (field
+            name: (identifier))
+          (direction
+            (keyword_desc))
+          (keyword_nulls)
+          (keyword_last))
+        (order_target
+          (field
+            name: (identifier))
+          (keyword_nulls)
+          (keyword_first))))))
+
+================================================================================
+NATURAL JOIN without a condition
+================================================================================
+
+SELECT a FROM t NATURAL JOIN o;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (field
+            name: (identifier)))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier)))
+      (join
+        (keyword_natural)
+        (keyword_join)
+        (relation
+          (object_reference
+            name: (identifier)))))))

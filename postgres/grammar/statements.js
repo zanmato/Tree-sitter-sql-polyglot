@@ -149,8 +149,9 @@ export default {
     seq($.keyword_view, $.object_reference),
     seq($.keyword_schema, $.object_reference),
     seq($.keyword_database, $.object_reference),
-    seq($.keyword_function, $.object_reference),
-    seq($.keyword_procedure, $.object_reference),
+    // A routine may be named with its argument types: FUNCTION f(integer)
+    seq($.keyword_function, $.object_reference, optional($.function_arguments)),
+    seq($.keyword_procedure, $.object_reference, optional($.function_arguments)),
     seq($.keyword_sequence, $.object_reference),
     seq(
       $.keyword_all,
@@ -189,6 +190,8 @@ export default {
       $.keyword_only,
     ),
     $.object_reference,
+    // DELETE FROM t [AS] x
+    optional($._alias),
     optional(seq($.keyword_using, comma_list($.relation, true))),
     optional($.where),
     optional($.order_by),

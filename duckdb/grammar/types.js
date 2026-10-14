@@ -28,8 +28,9 @@ export default {
     field('field_type', $._type),
   ),
 
-  // Override _type to add map_type and struct_type
-  _type: $ => prec.left(
+  // Override _type to add map_type and struct_type, with the base's array
+  // suffix (`INTEGER[]`, `VARCHAR[3]`)
+  _type: $ => prec.left(seq(
     choice(
       $.keyword_boolean,
       $.bit,
@@ -68,6 +69,7 @@ export default {
       $.keyword_varint,
       field('custom_type', $.object_reference),
     ),
-  ),
+    optional($.array_size_definition),
+  )),
 
 };

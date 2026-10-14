@@ -24,7 +24,9 @@ export default {
 
   // Set operations with the DuckDB `BY NAME` modifier, which matches columns by
   // name rather than by position: `SELECT … UNION ALL BY NAME SELECT …`.
-  set_operation: $ => seq(
+  // A trailing ORDER BY / LIMIT applies to the whole set when the last
+  // operand is parenthesized: `(SELECT 1) UNION (SELECT 2) ORDER BY 1 LIMIT 1`
+  set_operation: $ => prec.right(seq(
     $._select_statement,
     repeat1(seq(
       field('operation', choice(
@@ -34,11 +36,14 @@ export default {
       )),
       $._select_statement,
     )),
-  ),
+    optional($.order_by),
+    optional($.limit),
+  )),
 
   _by_name: $ => seq($.keyword_by, $.keyword_name),
 
-  // * EXCLUDE (col1, col2)
+  // * EXCLUDE (col1, col2) [REPLACE (expr AS col, …)]; DuckDB takes EXCLUDE
+  // before REPLACE, not the other way round
   all_fields_exclude: $ => seq(
     optional(seq($.object_reference, '.')),
     '*',
@@ -47,6 +52,15 @@ export default {
       field('col', $.identifier),
       seq('(', comma_list(field('col', $.identifier), true), ')'),
     ),
+    optional(seq(
+      $.keyword_replace,
+      '(',
+      comma_list(
+        seq(field('value', $._expression), $.keyword_as, field('col', $.identifier)),
+        true,
+      ),
+      ')',
+    )),
   ),
 
   // * REPLACE (expr AS col, ...)
@@ -90,8 +104,9 @@ export default {
     optional($._alias),
   ),
 
-  // Override from to add QUALIFY
-  from: $ => seq(
+  // Override from to add QUALIFY. Right precedence: an ORDER BY or LIMIT
+  // after a FROM belongs to it, not to a set operation around it.
+  from: $ => prec.right(seq(
     $.keyword_from,
     optional($.keyword_only),
     comma_list($.relation, true),
@@ -114,7 +129,7 @@ export default {
     optional($.order_by),
     optional($.limit),
     optional($.offset_fetch_clause),
-  ),
+  )),
 
   // USING SAMPLE n [%|ROWS|PERCENT] | USING SAMPLE method(n [%])
   using_sample: $ => seq(
@@ -131,8 +146,9 @@ export default {
 
   keyword_sample: _ => token(prec(1, make_keyword("sample"))),
 
-  // FROM-first syntax: FROM t [WHERE ...] [SELECT ...]
-  from_first_select: $ => seq(
+  // FROM-first syntax: FROM t [SELECT ...] [WHERE ...] …. DuckDB takes the
+  // select list right after the relations, ahead of every other clause.
+  from_first_select: $ => prec.right(seq(
     $.keyword_from,
     optional($.keyword_only),
     comma_list($.relation, true),
@@ -147,6 +163,11 @@ export default {
       ),
     ),
     optional($.using_sample),
+    optional(seq(
+      $.keyword_select,
+      optional($.keyword_distinct),
+      $.select_expression,
+    )),
     optional($.where),
     optional($.group_by),
     optional($.having),
@@ -154,12 +175,7 @@ export default {
     optional($.window_clause),
     optional($.order_by),
     optional($.limit),
-    optional(seq(
-      $.keyword_select,
-      optional($.keyword_distinct),
-      $.select_expression,
-    )),
-  ),
+  )),
 
   // ASOF JOIN relation ON predicate
   asof_join: $ => seq(
@@ -195,6 +211,8 @@ export default {
         $.invocation,
         $.object_reference,
         alias($._literal_string, $.literal),
+        // FROM (PIVOT …) and FROM (UNPIVOT …)
+        wrapped_in_parenthesis(choice($.pivot_statement, $.unpivot_statement)),
       ),
       optional($.tablesample),
       optional(

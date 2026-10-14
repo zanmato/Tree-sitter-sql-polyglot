@@ -145,3 +145,48 @@ GRANT EXECUTE ON FUNCTION calculate_tax TO billing_role;
         name: (identifier))
       (keyword_to)
       (identifier))))
+
+================================================================================
+GRANT column privileges WITH GRANT OPTION
+================================================================================
+
+GRANT UPDATE (a, b) ON TABLE s.t TO me WITH GRANT OPTION;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (grant_statement
+      (keyword_grant)
+      (keyword_update)
+      column: (identifier)
+      column: (identifier)
+      (keyword_on)
+      (keyword_table)
+      (object_reference
+        schema: (identifier)
+        name: (identifier))
+      (keyword_to)
+      (identifier)
+      (keyword_with)
+      (keyword_grant)
+      (keyword_option))))
+
+================================================================================
+GRANT a role WITH ADMIN OPTION
+================================================================================
+
+GRANT admin TO joe WITH ADMIN OPTION;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (grant_statement
+      (keyword_grant)
+      role: (identifier)
+      (keyword_to)
+      (identifier)
+      (keyword_with)
+      (keyword_admin)
+      (keyword_option))))

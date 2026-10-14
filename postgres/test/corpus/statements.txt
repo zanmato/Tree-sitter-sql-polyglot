@@ -519,3 +519,321 @@ EXPLAIN (ANALYZE true, COSTS false, SETTINGS, GENERIC_PLAN) SELECT * FROM t;
       (relation
         (object_reference
           (identifier))))))
+
+================================================================================
+PostgreSQL: standalone transaction control and VALUES
+================================================================================
+
+BEGIN; VALUES (1, 'a'); COMMIT;
+
+--------------------------------------------------------------------------------
+
+(program
+  (transaction
+    (keyword_begin)
+    (statement
+      (values
+        (keyword_values)
+        (list
+          (literal)
+          (literal))))
+    (keyword_commit)))
+
+================================================================================
+PostgreSQL: TRUNCATE RESTART IDENTITY
+================================================================================
+
+TRUNCATE TABLE a, b RESTART IDENTITY CASCADE;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (keyword_truncate)
+    (keyword_table)
+    (object_reference
+      name: (identifier))
+    (object_reference
+      name: (identifier))
+    (keyword_restart)
+    (keyword_identity)
+    (keyword_cascade)))
+
+================================================================================
+PostgreSQL: GRANT on a function with argument types
+================================================================================
+
+GRANT EXECUTE ON FUNCTION f(integer) TO me;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (grant_statement
+      (keyword_grant)
+      (keyword_execute)
+      (keyword_on)
+      (keyword_function)
+      (object_reference
+        name: (identifier))
+      (function_arguments
+        (function_argument
+          (int
+            (keyword_int))))
+      (keyword_to)
+      (identifier))))
+
+================================================================================
+PostgreSQL: DELETE with an alias
+================================================================================
+
+DELETE FROM t AS x USING o WHERE x.id = o.id;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (delete
+      (keyword_delete))
+    (from
+      (keyword_from)
+      (object_reference
+        name: (identifier))
+      (keyword_as)
+      alias: (identifier)
+      (keyword_using)
+      (relation
+        (object_reference
+          name: (identifier)))
+      (where
+        (keyword_where)
+        predicate: (binary_expression
+          left: (field
+            (object_reference
+              name: (identifier))
+            name: (identifier))
+          right: (field
+            (object_reference
+              name: (identifier))
+            name: (identifier)))))))
+
+================================================================================
+PostgreSQL: AT TIME ZONE and the overlap operator
+================================================================================
+
+SELECT now() AT TIME ZONE 'UTC', a && b FROM t;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (binary_expression
+            left: (invocation
+              (object_reference
+                name: (identifier)))
+            operator: (at_time_zone)
+            right: (literal)))
+        (term
+          value: (binary_expression
+            left: (field
+              name: (identifier))
+            operator: (op_other)
+            right: (field
+              name: (identifier))))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier))))))
+
+================================================================================
+PostgreSQL: LIMIT and OFFSET parameters
+================================================================================
+
+SELECT a FROM t LIMIT $1 OFFSET $2;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (field
+            name: (identifier)))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier)))
+      (limit
+        (keyword_limit)
+        (parameter)
+        (offset
+          (keyword_offset)
+          (parameter))))))
+
+================================================================================
+PostgreSQL: set operation with a trailing ORDER BY and LIMIT
+================================================================================
+
+(SELECT 1) UNION (SELECT 2) ORDER BY 1 LIMIT 1;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (set_operation
+      (select
+        (keyword_select)
+        (select_expression
+          (term
+            value: (literal))))
+      operation: (keyword_union)
+      (select
+        (keyword_select)
+        (select_expression
+          (term
+            value: (literal))))
+      (order_by
+        (keyword_order)
+        (keyword_by)
+        (order_target
+          (literal)))
+      (limit
+        (keyword_limit)
+        (literal)))))
+
+================================================================================
+PostgreSQL: WITH ORDINALITY
+================================================================================
+
+SELECT * FROM jsonb_array_elements(tiers) WITH ORDINALITY AS t (tier, ord);
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (all_fields))))
+    (from
+      (keyword_from)
+      (relation
+        (invocation
+          (object_reference
+            name: (identifier))
+          parameter: (term
+            value: (field
+              name: (identifier))))
+        (keyword_with)
+        (keyword_ordinality)
+        (keyword_as)
+        alias: (identifier)
+        (list
+          (column
+            (identifier))
+          (column
+            (identifier)))))))
+
+================================================================================
+PostgreSQL: LATERAL functions with ORDINALITY and column aliases
+================================================================================
+
+SELECT * FROM wanted w CROSS JOIN LATERAL jsonb_array_elements(w.tiers) WITH ORDINALITY AS t (tier, ord) LEFT JOIN LATERAL unnest(w.codes) c (code) ON true;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (all_fields))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier))
+        alias: (identifier))
+      (lateral_cross_join
+        (keyword_cross)
+        (keyword_join)
+        (keyword_lateral)
+        (invocation
+          (object_reference
+            name: (identifier))
+          parameter: (term
+            value: (field
+              (object_reference
+                name: (identifier))
+              name: (identifier))))
+        (keyword_with)
+        (keyword_ordinality)
+        (keyword_as)
+        alias: (identifier)
+        (list
+          (column
+            (identifier))
+          (column
+            (identifier))))
+      (lateral_join
+        (keyword_left)
+        (keyword_join)
+        (keyword_lateral)
+        (invocation
+          (object_reference
+            name: (identifier))
+          parameter: (term
+            value: (field
+              (object_reference
+                name: (identifier))
+              name: (identifier))))
+        alias: (identifier)
+        (list
+          (column
+            (identifier)))
+        (keyword_on)
+        (literal
+          (keyword_true))))))
+
+================================================================================
+PostgreSQL: CTE over VALUES
+================================================================================
+
+WITH c (k, n) AS (VALUES ('a', 1)) SELECT * FROM c;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (keyword_with)
+    (cte
+      name: (identifier)
+      argument: (identifier)
+      argument: (identifier)
+      (keyword_as)
+      (statement
+        (values
+          (keyword_values)
+          (list
+            (literal)
+            (literal)))))
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (all_fields))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier))))))

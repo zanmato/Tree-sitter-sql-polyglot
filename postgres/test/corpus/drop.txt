@@ -13,3 +13,176 @@ DROP EXTENSION my_extension;
       (keyword_extension)
       (identifier))))
 
+================================================================================
+PostgreSQL: DROP TRIGGER
+================================================================================
+
+DROP TRIGGER IF EXISTS trg ON public.products CASCADE;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (drop_trigger
+      (keyword_drop)
+      (keyword_trigger)
+      (keyword_if)
+      (keyword_exists)
+      (identifier)
+      (keyword_on)
+      (object_reference
+        schema: (identifier)
+        name: (identifier))
+      (keyword_cascade))))
+
+================================================================================
+PostgreSQL: DROP EVENT TRIGGER, POLICY and RULE
+================================================================================
+
+DROP EVENT TRIGGER IF EXISTS et CASCADE; DROP POLICY IF EXISTS p ON accounts; DROP RULE r ON t RESTRICT;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (drop_event_trigger
+      (keyword_drop)
+      (keyword_event)
+      (keyword_trigger)
+      (keyword_if)
+      (keyword_exists)
+      (identifier)
+      (keyword_cascade)))
+  (statement
+    (drop_policy
+      (keyword_drop)
+      (keyword_policy)
+      (keyword_if)
+      (keyword_exists)
+      (identifier)
+      (keyword_on)
+      (object_reference
+        name: (identifier))))
+  (statement
+    (drop_rule
+      (keyword_drop)
+      (keyword_rule)
+      (identifier)
+      (keyword_on)
+      (object_reference
+        name: (identifier))
+      (keyword_restrict))))
+
+================================================================================
+PostgreSQL: DROP DOMAIN, AGGREGATE, FOREIGN TABLE and OWNED
+================================================================================
+
+DROP DOMAIN IF EXISTS a, b CASCADE; DROP AGGREGATE my_agg(integer); DROP FOREIGN TABLE IF EXISTS ft; DROP OWNED BY r1, r2 CASCADE;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (drop_domain
+      (keyword_drop)
+      (keyword_domain)
+      (keyword_if)
+      (keyword_exists)
+      (object_reference
+        name: (identifier))
+      (object_reference
+        name: (identifier))
+      (keyword_cascade)))
+  (statement
+    (drop_aggregate
+      (keyword_drop)
+      (keyword_aggregate)
+      (object_reference
+        name: (identifier))
+      (function_arguments
+        (function_argument
+          (int
+            (keyword_int))))))
+  (statement
+    (drop_foreign_table
+      (keyword_drop)
+      (keyword_foreign)
+      (keyword_table)
+      (keyword_if)
+      (keyword_exists)
+      (object_reference
+        name: (identifier))))
+  (statement
+    (drop_owned
+      (keyword_drop)
+      (keyword_owned)
+      (keyword_by)
+      (identifier)
+      (identifier)
+      (keyword_cascade))))
+
+================================================================================
+PostgreSQL: DROP several objects
+================================================================================
+
+DROP TABLE IF EXISTS a, public.b CASCADE; DROP INDEX public.idx_a, idx_b; DROP SCHEMA a, b CASCADE;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (drop_table
+      (keyword_drop)
+      (keyword_table)
+      (keyword_if)
+      (keyword_exists)
+      (object_reference
+        name: (identifier))
+      (object_reference
+        schema: (identifier)
+        name: (identifier))
+      (keyword_cascade)))
+  (statement
+    (drop_index
+      (keyword_drop)
+      (keyword_index)
+      (object_reference
+        schema: (identifier)
+        name: (identifier))
+      (object_reference
+        name: (identifier))))
+  (statement
+    (drop_schema
+      (keyword_drop)
+      (keyword_schema)
+      (identifier)
+      (identifier)
+      (keyword_cascade))))
+
+================================================================================
+PostgreSQL: DROP FUNCTION with argument types
+================================================================================
+
+DROP FUNCTION IF EXISTS f(integer, text), g();
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (drop_function
+      (keyword_drop)
+      (keyword_function)
+      (keyword_if)
+      (keyword_exists)
+      (object_reference
+        name: (identifier))
+      (function_arguments
+        (function_argument
+          (int
+            (keyword_int)))
+        (function_argument
+          custom_type: (object_reference
+            name: (identifier))))
+      (object_reference
+        name: (identifier))
+      (function_arguments))))

@@ -9,6 +9,9 @@ export default grammar(base, {
   name: 'hive_sql',
 
   conflicts: $ => [
+    // Standalone transaction control and the transaction block share
+    // their opening until the statement ends (base transaction_statement).
+    [$.transaction, $.transaction_statement],
     [$.object_reference, $._qualified_field],
     [$.object_reference],
     // Local shift/reduce ambiguity shared with like_expression's optional

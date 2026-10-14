@@ -71,11 +71,27 @@ export default {
     optional($.column_position),
   ),
 
-  add_constraint: $ => seq(
-    $.keyword_add,
-    optional($.keyword_constraint),
-    $.identifier,
-    $.constraint,
+  add_constraint: $ => choice(
+    seq(
+      $.keyword_add,
+      optional($.keyword_constraint),
+      $.identifier,
+      $.constraint,
+    ),
+    // ANSI: an unnamed table constraint, `ADD UNIQUE (a, b)`. Only the ANSI
+    // forms: _key_constraint also reads MySQL's `INDEX name (cols)`, which
+    // dialects such as ClickHouse spell as an ADD INDEX of their own.
+    seq(
+      $.keyword_add,
+      alias(
+        choice(
+          seq($.keyword_unique, $.ordered_columns),
+          $._primary_key_constraint,
+          $._check_constraint,
+        ),
+        $.constraint,
+      ),
+    ),
   ),
 
   drop_constraint: $ => seq(

@@ -10,7 +10,10 @@ export default {
         optional(seq($.keyword_from, $.object_reference)),
         optional(seq($.keyword_like, alias($._literal_string, $.literal))),
       ),
-      $.keyword_databases,
+      seq(
+        $.keyword_databases,
+        optional(seq(optional($.keyword_not), $.keyword_like, alias($._literal_string, $.literal))),
+      ),
       seq($.keyword_create, $.keyword_table, $.object_reference),
       $.keyword_processlist,
     ),

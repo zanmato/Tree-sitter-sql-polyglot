@@ -1,6 +1,8 @@
 export default {
 
-  transaction: $ => seq(
+  // A transaction closed in the same input wins over the same statements read
+  // one by one as transaction_statement.
+  transaction: $ => prec.dynamic(1, seq(
     choice(
       seq(
         $.keyword_begin,
@@ -37,6 +39,33 @@ export default {
     choice(
       $._commit,
       $._rollback,
+    ),
+  )),
+
+  // ANSI transaction control on its own: START TRANSACTION, COMMIT and
+  // ROLLBACK, each sent as a separate statement.
+  transaction_statement: $ => choice(
+    seq(
+      $.keyword_start,
+      $.keyword_transaction,
+      // The same list the transaction block takes, so the two stay one
+      // decision until the statement ends
+      optional(
+        seq(
+          $.transaction_mode,
+          repeat(
+            seq(
+              optional(','),
+              $.transaction_mode,
+            ),
+          ),
+        ),
+      ),
+    ),
+    seq(
+      choice($.keyword_commit, $.keyword_rollback),
+      optional(choice($.keyword_transaction, $.keyword_work)),
+      optional(seq($.keyword_and, optional($.keyword_no), $.keyword_chain)),
     ),
   ),
 

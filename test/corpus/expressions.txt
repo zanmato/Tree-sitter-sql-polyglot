@@ -739,3 +739,27 @@ SELECT
               upper: (literal))
             subscript: (literal)))))))
 
+================================================================================
+AT TIME ZONE
+================================================================================
+
+SELECT ts AT TIME ZONE 'UTC' FROM t;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (binary_expression
+            left: (field
+              name: (identifier))
+            operator: (at_time_zone)
+            right: (literal)))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier))))))

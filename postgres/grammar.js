@@ -17,6 +17,9 @@ export default grammar(base, {
   name: 'postgres_sql',
 
   conflicts: $ => [
+    // Standalone transaction control and the transaction block share
+    // their opening until the statement ends (base transaction_statement).
+    [$.transaction, $.transaction_statement],
     [$.object_reference, $._qualified_field],
     [$._column, $._qualified_field],
     [$.object_reference],
@@ -38,7 +41,171 @@ export default grammar(base, {
   rules: {
 
     // LIMIT is supported: fromClause with limit re-adds it over the ANSI base.
-    from: $ => fromClause($, { limit: true }),
+    // Right precedence: an ORDER BY or LIMIT after a FROM belongs to it, not
+    // to a set operation around it.
+    from: $ => prec.right(fromClause($, { limit: true })),
+
+    // A trailing ORDER BY / LIMIT applies to the whole set when the last
+    // operand is parenthesized: `(SELECT 1) UNION (SELECT 2) ORDER BY 1 LIMIT 1`
+    set_operation: ($, previous) => prec.right(seq(
+      previous,
+      optional($.order_by),
+      optional($.limit),
+    )),
+
+    // LIMIT / OFFSET take $n parameters as well as literals
+    limit: $ => prec.right(seq(
+      $.keyword_limit,
+      choice($.literal, $.parameter, $.keyword_all),
+      optional($.offset),
+    )),
+
+    offset: $ => seq(
+      $.keyword_offset,
+      choice($.literal, $.parameter),
+      optional(choice($.keyword_row, $.keyword_rows)),
+    ),
+
+    // Base transaction control plus BEGIN [WORK | TRANSACTION] [modes] and
+    // ABORT, which PostgreSQL also takes on its own
+    transaction_statement: $ => choice(
+      seq(
+        $.keyword_begin,
+        optional(choice($.keyword_transaction, $.keyword_work)),
+        optional(
+          seq(
+            $.transaction_mode,
+            repeat(
+              seq(
+                optional(','),
+                $.transaction_mode,
+              ),
+            ),
+          ),
+        ),
+      ),
+      seq(
+        $.keyword_start,
+        $.keyword_transaction,
+        optional(
+          seq(
+            $.transaction_mode,
+            repeat(
+              seq(
+                optional(','),
+                $.transaction_mode,
+              ),
+            ),
+          ),
+        ),
+      ),
+      seq(
+        choice($.keyword_commit, $.keyword_rollback),
+        optional(choice($.keyword_transaction, $.keyword_work)),
+        optional(seq($.keyword_and, optional($.keyword_no), $.keyword_chain)),
+      ),
+    ),
+
+    // TRUNCATE [TABLE] [ONLY] t [, …] [RESTART | CONTINUE IDENTITY] [CASCADE | RESTRICT]
+    _truncate_statement: $ => seq(
+      $.keyword_truncate,
+      optional($.keyword_table),
+      optional($.keyword_only),
+      comma_list($.object_reference, true),
+      optional(seq(choice($.keyword_restart, $.keyword_continue), $.keyword_identity)),
+      optional($._drop_behavior),
+    ),
+
+    // ANALYZE [VERBOSE] [table [(columns)] [, …]]
+    analyze_statement: $ => prec.right(seq(
+      $.keyword_analyze,
+      optional($.keyword_verbose),
+      optional(comma_list(
+        seq(
+          $.object_reference,
+          optional(paren_list($.identifier, true)),
+        ),
+        true,
+      )),
+    )),
+
+    // A function in FROM may carry WITH ORDINALITY and a column alias list:
+    // FROM f(x) WITH ORDINALITY AS t (value, n)
+    relation: $ => prec.right(
+      seq(
+        choice(
+          $.subquery,
+          $._function_relation,
+          $.object_reference,
+          wrapped_in_parenthesis($.values),
+        ),
+        optional($.tablesample),
+        optional($._relation_alias),
+      ),
+    ),
+
+    _function_relation: $ => prec.right(seq(
+      $.invocation,
+      optional(seq($.keyword_with, $.keyword_ordinality)),
+    )),
+
+    _relation_alias: $ => prec.right(seq(
+      $._alias,
+      optional(alias($._column_list, $.list)),
+    )),
+
+    // The ordinality now belongs to the function relation itself
+    cross_join: $ => prec.right(seq(
+      $.keyword_cross,
+      $.keyword_join,
+      $.relation,
+    )),
+
+    lateral_join: $ => seq(
+      optional(
+        choice(
+          // lateral joins cannot be right!
+          $.keyword_left,
+          seq($.keyword_left, $.keyword_outer),
+          $.keyword_inner,
+        ),
+      ),
+      $.keyword_join,
+      $.keyword_lateral,
+      choice(
+        $._function_relation,
+        $.subquery,
+      ),
+      optional($._relation_alias),
+      $.keyword_on,
+      choice(
+        $._expression,
+        $.keyword_true,
+        $.keyword_false,
+      ),
+    ),
+
+    lateral_cross_join: $ => seq(
+      $.keyword_cross,
+      $.keyword_join,
+      $.keyword_lateral,
+      choice(
+        $._function_relation,
+        $.subquery,
+      ),
+      optional($._relation_alias),
+    ),
+
+    // Base operators plus && (overlap) for arrays and ranges
+    op_other: $ => token(
+      choice(
+        '->', '->>', '#>', '#>>', '~', '!~', '~*', '!~*', '|', '&', '#', '<<', '>>',
+        '<<=', '>>=', '##', '<->', '@>', '<@', '&<', '&>', '|>>', '<<|', '&<|',
+        '|&>', '<^', '^>', '?#', '?-', '?|', '?-|', '?||', '@@', '@@@', '@?', '#-',
+        '?&', '?', '-|-', '||', '^@',
+        '&&',
+      ),
+    ),
 
     // PostgreSQL: EXPLAIN [ANALYZE] [VERBOSE] | EXPLAIN ( option [, ...] )
     statement: $ => seq(
@@ -56,6 +223,8 @@ export default grammar(base, {
         optional_parenthesis($._dml_read),
         $._transaction_statement,
         $.declare_cursor_statement,
+        // A table value constructor as a query of its own
+        $.values,
       ),
     ),
 
@@ -103,6 +272,7 @@ export default grammar(base, {
       choice(
         $._insert_values,
         $._set_values,
+        seq($.keyword_default, $.keyword_values),
       ),
       optional($._on_conflict),
     ),
@@ -236,6 +406,7 @@ export default grammar(base, {
         $.alter_sequence,
         $.alter_policy,
         $.alter_publication,
+        $.alter_trigger,
       ),
     ),
 
@@ -255,6 +426,14 @@ export default grammar(base, {
         $.drop_procedure,
         $.drop_publication,
         $.drop_subscription,
+        $.drop_trigger,
+        $.drop_event_trigger,
+        $.drop_policy,
+        $.drop_rule,
+        $.drop_domain,
+        $.drop_aggregate,
+        $.drop_foreign_table,
+        $.drop_owned,
       ),
     ),
 
@@ -332,6 +511,7 @@ export default grammar(base, {
         [$.not_similar_to, 'pattern_matching'],
         [$.distinct_from, 'binary_is'],
         [$.not_distinct_from, 'binary_is'],
+        [$.at_time_zone, 'binary_other'],
       ].map(([operator, precedence]) =>
         prec.left(precedence, seq(
           field('left', $._expression),
@@ -417,6 +597,7 @@ export default grammar(base, {
       $.abort_statement,
       $.end_statement,
       $.move_statement,
+      $.analyze_statement,
       // Object-definition statements
       $.security_label_statement,
       $.reassign_owned_statement,
@@ -453,7 +634,7 @@ export default grammar(base, {
       )),
       wrapped_in_parenthesis(
         alias(
-          choice($._dml_read, $._dml_write),
+          choice($._dml_read, $._dml_write, $._cte_values),
           $.statement,
         ),
       ),
@@ -553,9 +734,10 @@ export default grammar(base, {
         seq($.keyword_session, $.keyword_characteristics, $.keyword_as, $.keyword_transaction, $._transaction_mode),
         seq(
           $.object_reference,
+          // A list, as for search_path: SET search_path TO a, b
           choice(
-            seq('=', choice($.literal, $.keyword_on, $.keyword_off, $.identifier)),
-            seq($.keyword_to, choice($.literal, $.keyword_default, $.keyword_on, $.keyword_off, $.identifier)),
+            seq('=', comma_list(choice($.literal, $.keyword_on, $.keyword_off, $.identifier), true)),
+            seq($.keyword_to, comma_list(choice($.literal, $.keyword_default, $.keyword_on, $.keyword_off, $.identifier), true)),
           ),
         ),
       ),
@@ -681,6 +863,8 @@ export default grammar(base, {
     keyword_breadth:        _ => token(prec(1, make_keyword("breadth"))),
     keyword_depth:          _ => token(prec(1, make_keyword("depth"))),
     keyword_ilike:          _ => token(prec(1, make_keyword("ilike"))),
+    keyword_continue:       _ => token(prec(1, make_keyword("continue"))),
+    keyword_validate:       _ => token(prec(1, make_keyword("validate"))),
     keyword_setof:          _ => token(prec(1, make_keyword("setof"))),
     keyword_variadic:       _ => token(prec(1, make_keyword("variadic"))),
     keyword_leakproof:      _ => token(prec(1, make_keyword("leakproof"))),

@@ -9,6 +9,9 @@ export default grammar(base, {
   name: 'sqlite_sql',
 
   conflicts: $ => [
+    // Standalone transaction control and the transaction block share
+    // their opening until the statement ends (base transaction_statement).
+    [$.transaction, $.transaction_statement],
     [$.object_reference, $._qualified_field],
     [$.field, $._qualified_field],
     [$._column, $._qualified_field],
@@ -152,6 +155,59 @@ export default grammar(base, {
         $.detach_statement,
         $.vacuum_statement,
         $.reindex_statement,
+        $.analyze_statement,
+        $.values,
+      ),
+    ),
+
+    // ANALYZE [schema | table | index]
+    analyze_statement: $ => prec.right(seq(
+      $.keyword_analyze,
+      optional($.object_reference),
+    )),
+
+    _drop_statement: $ => seq(
+      choice(
+        $.drop_table,
+        $.drop_view,
+        $.drop_index,
+        $.drop_trigger,
+      ),
+    ),
+
+    // DROP TRIGGER [IF EXISTS] [schema.]name
+    drop_trigger: $ => seq(
+      $.keyword_drop,
+      $.keyword_trigger,
+      optional($._if_exists),
+      $.object_reference,
+    ),
+
+    // LIMIT count [OFFSET n] and LIMIT offset, count
+    limit: $ => prec.right(seq(
+      $.keyword_limit,
+      choice($.literal, $.parameter),
+      optional(choice(
+        $.offset,
+        seq(',', choice($.literal, $.parameter)),
+      )),
+    )),
+
+    // Transaction control sent on its own: BEGIN [DEFERRED | IMMEDIATE |
+    // EXCLUSIVE] [TRANSACTION], COMMIT and ROLLBACK
+    transaction_statement: $ => choice(
+      seq(
+        $.keyword_begin,
+        optional(choice(
+          $.keyword_deferred,
+          $.keyword_immediate,
+          $.keyword_exclusive,
+        )),
+        optional(choice($.keyword_transaction, $.keyword_work)),
+      ),
+      seq(
+        choice($.keyword_commit, $.keyword_rollback),
+        optional(choice($.keyword_transaction, $.keyword_work)),
       ),
     ),
 
@@ -248,6 +304,7 @@ export default grammar(base, {
       choice(
         $._insert_values,
         $._set_values,
+        seq($.keyword_default, $.keyword_values),
       ),
       optional($._on_conflict),
       optional($.returning),
@@ -268,7 +325,9 @@ export default grammar(base, {
     // BEGIN [DEFERRED | IMMEDIATE | EXCLUSIVE] [TRANSACTION]
     // Only the isolation modes are new; the rest of the inherited body is
     // reproduced verbatim, since an override replaces the parent wholesale.
-    transaction: $ => seq(
+    // A block closed in the same input wins over the same statements read one
+    // by one as transaction_statement.
+    transaction: $ => prec.dynamic(1, seq(
       choice(
         seq(
           $.keyword_begin,
@@ -291,7 +350,7 @@ export default grammar(base, {
       optional(';'),
       repeat(seq($.statement, ';')),
       choice($._commit, $._rollback),
-    ),
+    )),
 
     // SQLite (3.35+) supports RETURNING on UPDATE and DELETE too.
     _update_statement: $ => seq(

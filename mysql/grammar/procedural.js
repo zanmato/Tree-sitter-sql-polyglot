@@ -101,10 +101,10 @@ export default {
     $._expression,
   ),
 
-  // CALL proc_name(args)
+  // CALL proc_name(args), or CALL proc_name when it takes no arguments
   call_statement: $ => seq(
     $.keyword_call,
-    $.invocation,
+    choice($.invocation, $.object_reference),
   ),
 
   // SIGNAL SQLSTATE 'value' [SET MESSAGE_TEXT = 'msg']

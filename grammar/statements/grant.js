@@ -1,16 +1,26 @@
-import { comma_list } from '../helpers.js';
+import { comma_list, paren_list } from '../helpers.js';
 
 export default {
 
-  // GRANT privilege [, ...] ON object TO grantee [, ...] [WITH GRANT OPTION]
-  grant_statement: $ => seq(
-    $.keyword_grant,
-    $._privilege_list,
-    $.keyword_on,
-    $._grant_object,
-    $.keyword_to,
-    $._grantee_list,
-    optional(seq($.keyword_with, $.keyword_grant, $.keyword_option)),
+  // GRANT privilege [, ...] ON object TO grantee [, ...] [WITH GRANT OPTION],
+  // and the ANSI role grant: GRANT role [, ...] TO grantee [WITH ADMIN OPTION]
+  grant_statement: $ => choice(
+    seq(
+      $.keyword_grant,
+      $._privilege_list,
+      $.keyword_on,
+      $._grant_object,
+      $.keyword_to,
+      $._grantee_list,
+      optional(seq($.keyword_with, $.keyword_grant, $.keyword_option)),
+    ),
+    seq(
+      $.keyword_grant,
+      comma_list(field('role', $.identifier), true),
+      $.keyword_to,
+      $._grantee_list,
+      optional(seq($.keyword_with, $.keyword_admin, $.keyword_option)),
+    ),
   ),
 
   // REVOKE [GRANT OPTION FOR] privilege [, ...] ON object FROM grantee [, ...] [CASCADE|RESTRICT]
@@ -28,6 +38,11 @@ export default {
   _privilege_list: $ => comma_list($._privilege_type, true),
 
   _privilege_type: $ => choice(
+    // ANSI column privileges: UPDATE (a, b)
+    seq(
+      choice($.keyword_select, $.keyword_insert, $.keyword_update, $.keyword_references),
+      paren_list(field('column', $.identifier), true),
+    ),
     $.keyword_select,
     $.keyword_insert,
     $.keyword_update,

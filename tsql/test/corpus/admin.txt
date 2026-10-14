@@ -390,3 +390,41 @@ ALTER DATABASE db1 ADD FILE (NAME = d2, FILENAME = 'd2.ndf') TO FILEGROUP fg1;
       (keyword_to)
       (keyword_filegroup)
       filegroup: (identifier))))
+
+================================================================================
+T-SQL: CHECKPOINT
+================================================================================
+
+CHECKPOINT; CHECKPOINT 10;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (checkpoint_statement
+      (keyword_checkpoint)))
+  (statement
+    (checkpoint_statement
+      (keyword_checkpoint)
+      (literal))))
+
+================================================================================
+T-SQL: DROP TRIGGER
+================================================================================
+
+DROP TRIGGER IF EXISTS dbo.trg_a, trg_b;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (drop_trigger
+      (keyword_drop)
+      (keyword_trigger)
+      (keyword_if)
+      (keyword_exists)
+      (object_reference
+        schema: (identifier)
+        name: (identifier))
+      (object_reference
+        name: (identifier)))))

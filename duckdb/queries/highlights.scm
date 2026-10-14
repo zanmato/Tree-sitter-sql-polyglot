@@ -14,6 +14,10 @@
   (keyword_positional)
   (keyword_map)
   (keyword_struct)
+  (keyword_ilike)
+  (keyword_pragma)
+  (keyword_position)
+  (keyword_abort)
   (keyword_qualify)
   (keyword_load)
 ] @keyword

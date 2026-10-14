@@ -320,6 +320,8 @@
   (keyword_uncommitted)
   (keyword_deferrable)
   (keyword_zone)
+  (keyword_call)
+  (keyword_chain)
   (keyword_immediate)
   (keyword_deferred)
   (keyword_constraints)
@@ -428,6 +430,7 @@
   (keyword_union)
   (keyword_except)
   (keyword_intersect)
+  (at_time_zone)
 ] @keyword.operator
 
 ; ============================================================

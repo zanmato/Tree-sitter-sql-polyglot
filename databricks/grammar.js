@@ -17,6 +17,9 @@ export default grammar(spark, {
   name: 'databricks_sql',
 
   conflicts: $ => [
+    // Standalone transaction control and the transaction block share
+    // their opening until the statement ends (base transaction_statement).
+    [$.transaction, $.transaction_statement],
     [$.object_reference, $._qualified_field],
     [$._column, $._qualified_field],
     [$.object_reference],

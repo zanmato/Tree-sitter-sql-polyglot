@@ -531,3 +531,64 @@ LOAD DATA LOW_PRIORITY LOCAL INFILE 'd.csv' INTO TABLE t1 PARTITION (p0) CHARACT
       (keyword_set)
       column: (identifier)
       value: (literal))))
+
+================================================================================
+MySQL: standalone transaction control
+================================================================================
+
+BEGIN WORK;
+
+--------------------------------------------------------------------------------
+
+(program
+  (transaction_statement
+    (keyword_begin)
+    (keyword_work)))
+
+================================================================================
+MySQL: CALL without arguments and USE
+================================================================================
+
+CALL my_proc; USE mydb;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (call_statement
+      (keyword_call)
+      (object_reference
+        name: (identifier))))
+  (statement
+    (use_statement
+      (keyword_use)
+      (object_reference
+        name: (identifier)))))
+
+================================================================================
+MySQL: GRANT to an account
+================================================================================
+
+GRANT ALL PRIVILEGES ON *.* TO 'app'@'localhost'; GRANT SELECT ON mydb.* TO 'app'@'%';
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (grant_statement
+      (keyword_grant)
+      (keyword_all)
+      (keyword_privileges)
+      (keyword_on)
+      (keyword_to)
+      (literal)
+      (literal)))
+  (statement
+    (grant_statement
+      (keyword_grant)
+      (keyword_select)
+      (keyword_on)
+      (identifier)
+      (keyword_to)
+      (literal)
+      (literal))))

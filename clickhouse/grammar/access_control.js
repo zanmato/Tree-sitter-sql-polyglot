@@ -95,12 +95,26 @@ export default {
     ),
   ),
 
-  // GRANT role [, role] TO user [, user]  (ClickHouse role-grant, no ON clause)
+  // GRANT role [, role] TO user [, user] [WITH ADMIN OPTION]
+  // (ClickHouse role-grant, no ON clause)
   ch_grant_statement: $ => seq(
     $.keyword_grant,
     comma_list($.identifier, true),
     $.keyword_to,
     comma_list($.identifier, true),
+    optional(seq($.keyword_with, $.keyword_admin, $.keyword_option)),
+  ),
+
+  // Privilege grants only: ch_grant_statement already reads the base's role
+  // grant form, so it is left out here to keep the two from overlapping.
+  grant_statement: $ => seq(
+    $.keyword_grant,
+    $._privilege_list,
+    $.keyword_on,
+    $._grant_object,
+    $.keyword_to,
+    $._grantee_list,
+    optional(seq($.keyword_with, $.keyword_grant, $.keyword_option)),
   ),
 
   // REVOKE role [, role] FROM user [, user]  (ClickHouse role-revoke, no ON clause)

@@ -148,3 +148,21 @@ INSERT INTO t1 SET a = 1, b = 2;
         left: (field
           name: (identifier))
         right: (literal)))))
+
+================================================================================
+INSERT DEFAULT VALUES
+================================================================================
+
+INSERT INTO t DEFAULT VALUES;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (insert
+      (keyword_insert)
+      (keyword_into)
+      (object_reference
+        name: (identifier))
+      (keyword_default)
+      (keyword_values))))

@@ -92,3 +92,19 @@ SHOW TABLES;
     (show_statement
       (keyword_show)
       (keyword_tables))))
+
+================================================================================
+ClickHouse: SHOW DATABASES LIKE
+================================================================================
+
+SHOW DATABASES LIKE 'a%';
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (show_statement
+      (keyword_show)
+      (keyword_databases)
+      (keyword_like)
+      (literal))))

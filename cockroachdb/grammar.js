@@ -14,6 +14,9 @@ export default grammar(postgres, {
   // conflicts do not propagate from the parent; postgres's list is copied
   // verbatim, followed by CockroachDB-specific entries.
   conflicts: $ => [
+    // Standalone transaction control and the transaction block share
+    // their opening until the statement ends (base transaction_statement).
+    [$.transaction, $.transaction_statement],
     [$.object_reference, $._qualified_field],
     [$._column, $._qualified_field],
     [$.object_reference],
@@ -63,7 +66,6 @@ export default grammar(postgres, {
         $.check_external_connection_statement,
         $.export_statement,
         $.create_statistics_statement,
-        $.drop_owned_by_statement,
       ),
     ),
 

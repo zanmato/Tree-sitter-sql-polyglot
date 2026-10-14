@@ -4,7 +4,8 @@ export default {
     $.keyword_pragma,
     field('name', $.object_reference),
     optional(choice(
-      seq('=', field('value', $._expression)),
+      // ON is reserved, so it is spelled out next to the expression
+      seq('=', field('value', choice($._expression, $.keyword_on))),
       seq('(', field('value', $._expression), ')'),
     )),
   ),

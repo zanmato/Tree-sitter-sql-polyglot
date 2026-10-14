@@ -14,6 +14,9 @@ export default grammar(base, {
   name: 'mysql_sql',
 
   conflicts: $ => [
+    // Standalone transaction control and the transaction block share
+    // their opening until the statement ends (base transaction_statement).
+    [$.transaction, $.transaction_statement],
     [$.object_reference, $._qualified_field],
     [$.field, $._qualified_field],
     [$._column, $._qualified_field],
@@ -173,7 +176,9 @@ export default grammar(base, {
       ),
     ),
 
-    from: $ => seq(
+    // Right precedence: an ORDER BY or LIMIT after a FROM belongs to it, not
+    // to a set operation around it.
+    from: $ => prec.right(seq(
       $.keyword_from,
       optional($.keyword_only),
       comma_list($.relation, true),
@@ -194,6 +199,105 @@ export default grammar(base, {
       // MySQL paging is LIMIT/OFFSET only; no ANSI OFFSET…FETCH FIRST.
       optional($.limit),
       optional($.into_outfile),
+    )),
+
+    // A trailing ORDER BY / LIMIT applies to the whole set when the last
+    // operand is parenthesized: `(SELECT 1) UNION (SELECT 2) ORDER BY 1 LIMIT 1`
+    set_operation: $ => prec.right(seq(
+      $._select_statement,
+      repeat1(
+        seq(
+          field(
+            "operation",
+            choice(
+              seq($.keyword_union, optional(choice($.keyword_all, $.keyword_distinct))),
+              $.keyword_except,
+              $.keyword_intersect,
+            ),
+          ),
+          $._select_statement,
+        ),
+      ),
+      optional($.order_by),
+      optional($.limit),
+    )),
+
+    // Base transaction control plus BEGIN [WORK]
+    transaction_statement: $ => choice(
+      seq($.keyword_begin, optional($.keyword_work)),
+      seq(
+        $.keyword_start,
+        $.keyword_transaction,
+        optional(
+          seq(
+            $.transaction_mode,
+            repeat(
+              seq(
+                optional(','),
+                $.transaction_mode,
+              ),
+            ),
+          ),
+        ),
+      ),
+      seq(
+        choice($.keyword_commit, $.keyword_rollback),
+        optional(choice($.keyword_transaction, $.keyword_work)),
+        optional(seq($.keyword_and, optional($.keyword_no), $.keyword_chain)),
+      ),
+    ),
+
+    _drop_statement: $ => seq(
+      choice(
+        $.drop_table,
+        $.drop_view,
+        $.drop_materialized_view,
+        $.drop_index,
+        $.drop_type,
+        $.drop_schema,
+        $.drop_database,
+        $.drop_role,
+        $.drop_sequence,
+        $.drop_function,
+        $.drop_procedure,
+        $.drop_trigger,
+      ),
+    ),
+
+    // DROP [TEMPORARY] TABLE [IF EXISTS] t [, …] [RESTRICT | CASCADE]
+    drop_table: $ => seq(
+      $.keyword_drop,
+      optional($._temporary),
+      $.keyword_table,
+      optional($._if_exists),
+      comma_list($.object_reference, true),
+      optional($._drop_behavior),
+    ),
+
+    // DROP TRIGGER [IF EXISTS] [schema.]name
+    drop_trigger: $ => seq(
+      $.keyword_drop,
+      $.keyword_trigger,
+      optional($._if_exists),
+      $.object_reference,
+    ),
+
+    // GRANT … ON *.* | db.* | db.t, and accounts written 'user'@'host'
+    _grant_object: $ => choice(
+      seq($.keyword_table, $.object_reference),
+      seq($.keyword_function, $.object_reference),
+      seq($.keyword_procedure, $.object_reference),
+      seq(choice('*', $.identifier), '.', '*'),
+      '*',
+      $.object_reference,
+    ),
+
+    _grantee: $ => choice(
+      seq(
+        choice($.identifier, alias($._single_quote_string, $.literal)),
+        optional(seq('@', choice($.identifier, alias($._single_quote_string, $.literal)))),
+      ),
+      $.keyword_public,
     ),
 
     // MySQL DELETE: single-table plus the two multi-table forms.
@@ -224,7 +328,7 @@ export default grammar(base, {
       optional(seq('.', '*')),
     ),
 
-    join: $ => seq(
+    join: $ => prec.right(seq(
       optional($.keyword_natural),
       choice(
         seq(
@@ -247,7 +351,9 @@ export default grammar(base, {
       $.relation,
       optional($.index_hint),
       optional($.join),
-      choice(
+      // Optional: NATURAL JOIN takes no condition, and MySQL reads a JOIN
+      // without one as a cross join.
+      optional(choice(
         seq(
           $.keyword_on,
           field('predicate', $._expression),
@@ -256,8 +362,8 @@ export default grammar(base, {
           $.keyword_using,
           alias($._column_list, $.list),
         ),
-      ),
-    ),
+      )),
+    )),
 
     // MySQL: relation includes JSON_TABLE
     relation: $ => prec.right(
@@ -415,7 +521,10 @@ export default grammar(base, {
           optional(seq(choice($.keyword_from, $.keyword_in), $.object_reference)),
           optional(seq($.keyword_like, $._expression)),
         ),
-        $.keyword_databases,
+        seq(
+          $.keyword_databases,
+          optional(seq($.keyword_like, $._expression)),
+        ),
         seq(
           choice($.keyword_columns, $.keyword_fields),
           $.keyword_from,
@@ -703,6 +812,7 @@ export default grammar(base, {
         $.iterate_statement,
         $.return_statement,
         $.call_statement,
+        $.use_statement,
         $.set_variable_statement,
         $.signal_statement,
         $.resignal_statement,

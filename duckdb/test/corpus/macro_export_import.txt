@@ -13,8 +13,10 @@ CREATE MACRO add(a, b) AS a + b;
       (keyword_macro)
       (object_reference
         name: (identifier))
-      (identifier)
-      (identifier)
+      (macro_parameter
+        name: (identifier))
+      (macro_parameter
+        name: (identifier))
       (keyword_as)
       (binary_expression
         left: (field
@@ -39,7 +41,8 @@ CREATE OR REPLACE MACRO celsius_to_f(c) AS c * 9/5 + 32;
       (keyword_macro)
       (object_reference
         name: (identifier))
-      (identifier)
+      (macro_parameter
+        name: (identifier))
       (keyword_as)
       (binary_expression
         left: (binary_expression
@@ -82,3 +85,88 @@ IMPORT DATABASE '/path/to/export';
       (keyword_import)
       (keyword_database)
       path: (literal))))
+
+================================================================================
+DuckDB: macro parameter defaults
+================================================================================
+
+CREATE MACRO add_default(a, b := 5) AS a + b;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (create_macro_statement
+      (keyword_create)
+      (keyword_macro)
+      (object_reference
+        name: (identifier))
+      (macro_parameter
+        name: (identifier))
+      (macro_parameter
+        name: (identifier)
+        default: (literal))
+      (keyword_as)
+      (binary_expression
+        left: (field
+          name: (identifier))
+        right: (field
+          name: (identifier))))))
+
+================================================================================
+DuckDB: table macro
+================================================================================
+
+CREATE OR REPLACE TEMP MACRO top_n(t, n) AS TABLE SELECT * FROM t LIMIT n;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (create_macro_statement
+      (keyword_create)
+      (keyword_or)
+      (keyword_replace)
+      (keyword_temp)
+      (keyword_macro)
+      (object_reference
+        name: (identifier))
+      (macro_parameter
+        name: (identifier))
+      (macro_parameter
+        name: (identifier))
+      (keyword_as)
+      (keyword_table)
+      (select
+        (keyword_select)
+        (select_expression
+          (term
+            value: (all_fields))))
+      (from
+        (keyword_from)
+        (relation
+          (object_reference
+            name: (identifier)))
+        (limit
+          (keyword_limit)
+          (field
+            name: (identifier)))))))
+
+================================================================================
+DuckDB: DROP MACRO
+================================================================================
+
+DROP MACRO TABLE IF EXISTS top_n;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (drop_macro
+      (keyword_drop)
+      (keyword_macro)
+      (keyword_table)
+      (keyword_if)
+      (keyword_exists)
+      (object_reference
+        name: (identifier)))))

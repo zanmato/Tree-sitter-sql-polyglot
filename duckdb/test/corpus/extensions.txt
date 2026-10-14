@@ -135,3 +135,18 @@ INSERT INTO t1 (a) VALUES (1) ON CONFLICT DO NOTHING;
       (keyword_conflict)
       (keyword_do)
       (keyword_nothing))))
+
+================================================================================
+DuckDB: FORCE INSTALL
+================================================================================
+
+FORCE INSTALL httpfs;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (install_statement
+      (keyword_force)
+      (keyword_install)
+      name: (identifier))))

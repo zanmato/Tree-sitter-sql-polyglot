@@ -30,6 +30,34 @@ export function fromClause($, { limit = false, offsetFetch = true } = {}) {
   );
 }
 
+// Inlined rather than a rule of its own: lateral_join spells the same
+// keywords, and a separate rule would make the parser reduce before it knows
+// which join it is reading.
+function join_condition($) {
+  return choice(
+    seq(
+      $.keyword_on,
+      field('predicate', $._expression),
+    ),
+    seq(
+      $.keyword_using,
+      alias($._column_list, $.list),
+    ),
+  );
+}
+
+function join_type($) {
+  return choice(
+    $.keyword_left,
+    seq($.keyword_full, $.keyword_outer),
+    seq($.keyword_left, $.keyword_outer),
+    $.keyword_right,
+    seq($.keyword_right, $.keyword_outer),
+    $.keyword_inner,
+    $.keyword_full,
+  );
+}
+
 export default {
 
   _cte: $ => seq(
@@ -56,11 +84,15 @@ export default {
     ),
     wrapped_in_parenthesis(
       alias(
-        choice($._dml_read, $._dml_write),
+        choice($._dml_read, $._dml_write, $._cte_values),
         $.statement,
       ),
     ),
   ),
+
+  // A bare hidden wrapper, so the alias nests `values` inside `statement` the
+  // way a top-level VALUES statement is shaped rather than renaming it.
+  _cte_values: $ => seq($.values),
 
   set_operation: $ => seq(
     $._select_statement,
@@ -300,32 +332,23 @@ export default {
     ),
   ),
 
-  join: $ => seq(
-    optional($.keyword_natural),
-    optional(
-      choice(
-        $.keyword_left,
-        seq($.keyword_full, $.keyword_outer),
-        seq($.keyword_left, $.keyword_outer),
-        $.keyword_right,
-        seq($.keyword_right, $.keyword_outer),
-        $.keyword_inner,
-        $.keyword_full,
-      ),
+  // A NATURAL join takes its condition from the shared column names, so its
+  // own is optional (the corpus keeps `NATURAL JOIN t USING (id)`).
+  join: $ => choice(
+    prec.right(seq(
+      $.keyword_natural,
+      optional(join_type($)),
+      $.keyword_join,
+      $.relation,
+      optional(join_condition($)),
+    )),
+    seq(
+      optional(join_type($)),
+      $.keyword_join,
+      $.relation,
+      optional($.join),
+      join_condition($),
     ),
-    $.keyword_join,
-    $.relation,
-    optional($.join),
-    choice(
-      seq(
-        $.keyword_on,
-        field('predicate', $._expression),
-      ),
-      seq(
-        $.keyword_using,
-        alias($._column_list, $.list),
-      )
-    )
   ),
 
   cross_join: $ => prec.right(
@@ -471,25 +494,24 @@ export default {
     comma_list($.order_target, true),
   )),
 
+  // ANSI null ordering may follow the expression with or without a direction
   order_target: $ => seq(
     $._expression,
     optional(
-      seq(
-        choice(
-          $.direction,
-          seq(
-            $.keyword_using,
-            choice('<', '>', '<=', '>='),
-          ),
+      choice(
+        $.direction,
+        seq(
+          $.keyword_using,
+          choice('<', '>', '<=', '>='),
         ),
-        optional(
-          seq(
-            $.keyword_nulls,
-            choice(
-              $.keyword_first,
-              $.keyword_last,
-            ),
-          ),
+      ),
+    ),
+    optional(
+      seq(
+        $.keyword_nulls,
+        choice(
+          $.keyword_first,
+          $.keyword_last,
         ),
       ),
     ),

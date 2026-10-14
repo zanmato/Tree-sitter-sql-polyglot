@@ -144,3 +144,21 @@ WITH (FIELDTERMINATOR = ',', ROWTERMINATOR = '\n');
       (bulk_option
         (identifier)
         (literal)))))
+
+================================================================================
+T-SQL: INSERT DEFAULT VALUES
+================================================================================
+
+INSERT INTO t DEFAULT VALUES;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (insert
+      (keyword_insert)
+      (keyword_into)
+      (object_reference
+        name: (identifier))
+      (keyword_default)
+      (keyword_values))))

@@ -175,11 +175,11 @@ DROP OWNED BY maxroach
 
 (program
   (statement
-    (drop_owned_by_statement
+    (drop_owned
       (keyword_drop)
       (keyword_owned)
       (keyword_by)
-      role: (identifier))))
+      (identifier))))
 
 ================================================================================
 CockroachDB: CREATE STATISTICS

@@ -102,6 +102,8 @@
   (keyword_procedures)
   (keyword_routines)
   (keyword_ilike)
+  (keyword_continue)
+  (keyword_validate)
 ] @keyword
 
 ; EXPLAIN prefix (non-ANSI; re-added over the strict ANSI base)

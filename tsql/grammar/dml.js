@@ -43,6 +43,7 @@ export default {
       seq($.keyword_values, comma_list($.list, true)),
       $._dml_read,
       $._set_values,
+      seq($.keyword_default, $.keyword_values),
     ),
   ),
 

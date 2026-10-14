@@ -15,6 +15,7 @@
   (keyword_try)
   (keyword_catch)
   (keyword_go)
+  (keyword_checkpoint)
   (keyword_bulk)
   (keyword_nolock)
   (keyword_rowlock)

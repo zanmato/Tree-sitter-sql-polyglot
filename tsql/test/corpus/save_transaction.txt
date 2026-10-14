@@ -42,3 +42,51 @@ SAVE TRANSACTION @sp;
       (keyword_save)
       (keyword_transaction)
       name: (variable))))
+
+================================================================================
+T-SQL: standalone transaction control
+================================================================================
+
+BEGIN TRANSACTION t1
+GO
+COMMIT TRAN t1
+GO
+ROLLBACK TRANSACTION;
+
+--------------------------------------------------------------------------------
+
+(program
+  (transaction_statement
+    (keyword_begin)
+    (keyword_transaction)
+    name: (identifier))
+  (keyword_go)
+  (transaction_statement
+    (keyword_commit)
+    (keyword_transaction)
+    name: (identifier))
+  (keyword_go)
+  (transaction_statement
+    (keyword_rollback)
+    (keyword_transaction)))
+
+================================================================================
+T-SQL: a closed transaction stays a block
+================================================================================
+
+BEGIN TRAN; DELETE FROM t; COMMIT;
+
+--------------------------------------------------------------------------------
+
+(program
+  (transaction
+    (keyword_begin)
+    (keyword_transaction)
+    (statement
+      (delete
+        (keyword_delete))
+      (from
+        (keyword_from)
+        (object_reference
+          name: (identifier))))
+    (keyword_commit)))

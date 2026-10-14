@@ -23,14 +23,16 @@ export default {
 
   // FINAL; read merged/collapsed rows
   // SAMPLE k | SAMPLE 0.1 | SAMPLE 1/10 [OFFSET 3/10]
-  sample_clause: $ => seq(
+  // Right precedence: an OFFSET right after SAMPLE is the sample's offset,
+  // not the start of an OFFSET … FETCH clause.
+  sample_clause: $ => prec.right(seq(
     $.keyword_sample,
     field('ratio', $._sample_ratio),
     optional(seq(
       $.keyword_offset,
       field('offset', $._sample_ratio),
     )),
-  ),
+  )),
 
   // a literal, optionally as a fraction n / m
   _sample_ratio: $ => seq(
@@ -111,7 +113,7 @@ export default {
     optional($.window_clause),
     optional($.qualify),
     optional($.order_by),
-    optional($.limit),
+    optional(choice($.limit, $.offset_fetch_clause)),
     optional($.settings_clause),
     optional($.into_outfile_clause),
     optional($.format_clause),
@@ -121,14 +123,13 @@ export default {
   order_target: $ => prec.right(seq(
     $._expression,
     optional(
-      seq(
-        choice(
-          $.direction,
-          seq($.keyword_using, choice('<', '>', '<=', '>=')),
-        ),
-        optional(seq($.keyword_nulls, choice($.keyword_first, $.keyword_last))),
+      choice(
+        $.direction,
+        seq($.keyword_using, choice('<', '>', '<=', '>=')),
       ),
     ),
+    // NULLS FIRST / LAST with or without a direction
+    optional(seq($.keyword_nulls, choice($.keyword_first, $.keyword_last))),
     optional($.with_fill),
   )),
 

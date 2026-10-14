@@ -281,3 +281,68 @@ COMMIT;
             name: (identifier))
           right: (literal))))
     (keyword_commit)))
+
+================================================================================
+Standalone COMMIT
+================================================================================
+
+COMMIT;
+
+--------------------------------------------------------------------------------
+
+(program
+  (transaction_statement
+    (keyword_commit)))
+
+================================================================================
+Standalone ROLLBACK WORK AND NO CHAIN
+================================================================================
+
+ROLLBACK WORK AND NO CHAIN;
+
+--------------------------------------------------------------------------------
+
+(program
+  (transaction_statement
+    (keyword_rollback)
+    (keyword_work)
+    (keyword_and)
+    (keyword_no)
+    (keyword_chain)))
+
+================================================================================
+Standalone START TRANSACTION with modes
+================================================================================
+
+START TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY;
+
+--------------------------------------------------------------------------------
+
+(program
+  (transaction_statement
+    (keyword_start)
+    (keyword_transaction)
+    (transaction_mode
+      (keyword_isolation)
+      (keyword_level)
+      (keyword_serializable))
+    (transaction_mode
+      (keyword_read)
+      (keyword_only))))
+
+================================================================================
+SET TRANSACTION with one mode
+================================================================================
+
+SET TRANSACTION READ ONLY;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (set_statement
+      (keyword_set)
+      (keyword_transaction)
+      (transaction_mode
+        (keyword_read)
+        (keyword_only)))))

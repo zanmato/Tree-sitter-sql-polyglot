@@ -49,6 +49,13 @@ export default {
     ')',
   ),
 
+  // [1, 2, 3] and []
+  list_literal: $ => seq(
+    '[',
+    optional(comma_list($._expression, true)),
+    ']',
+  ),
+
   // [expr FOR x IN range(...) IF cond]
   list_comprehension: $ => seq(
     '[',

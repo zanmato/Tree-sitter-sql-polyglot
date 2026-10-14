@@ -116,3 +116,24 @@ MOVE FORWARD 5 IN my_cursor;
       (literal)
       (keyword_in)
       (identifier))))
+
+================================================================================
+PostgreSQL: ANALYZE
+================================================================================
+
+ANALYZE; ANALYZE VERBOSE t (a, b);
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (analyze_statement
+      (keyword_analyze)))
+  (statement
+    (analyze_statement
+      (keyword_analyze)
+      (keyword_verbose)
+      (object_reference
+        name: (identifier))
+      (identifier)
+      (identifier))))

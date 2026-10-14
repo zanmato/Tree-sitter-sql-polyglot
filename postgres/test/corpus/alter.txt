@@ -787,3 +787,144 @@ ALTER MATERIALIZED VIEW mv1 ALTER COLUMN c1 SET STATISTICS 100, SET TABLESPACE f
       (keyword_set)
       (keyword_tablespace)
       tablespace: (identifier))))
+
+================================================================================
+PostgreSQL: ENABLE and DISABLE TRIGGER
+================================================================================
+
+ALTER TABLE t ENABLE ALWAYS TRIGGER trg; ALTER TABLE t DISABLE TRIGGER ALL;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (alter_table
+      (keyword_alter)
+      (keyword_table)
+      (object_reference
+        name: (identifier))
+      (alter_trigger_state
+        (keyword_enable)
+        (keyword_always)
+        (keyword_trigger)
+        name: (identifier))))
+  (statement
+    (alter_table
+      (keyword_alter)
+      (keyword_table)
+      (object_reference
+        name: (identifier))
+      (alter_trigger_state
+        (keyword_disable)
+        (keyword_trigger)
+        (keyword_all)))))
+
+================================================================================
+PostgreSQL: ALTER COLUMN TYPE USING
+================================================================================
+
+ALTER TABLE t ALTER COLUMN a TYPE bigint USING a::bigint;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (alter_table
+      (keyword_alter)
+      (keyword_table)
+      (object_reference
+        name: (identifier))
+      (alter_column
+        (keyword_alter)
+        (keyword_column)
+        name: (identifier)
+        (keyword_type)
+        type: (bigint
+          (keyword_bigint))
+        (keyword_using)
+        using: (cast
+          (field
+            name: (identifier))
+          (bigint
+            (keyword_bigint)))))))
+
+================================================================================
+PostgreSQL: RENAME and VALIDATE CONSTRAINT
+================================================================================
+
+ALTER TABLE t RENAME CONSTRAINT a TO b; ALTER TABLE t VALIDATE CONSTRAINT fk;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (alter_table
+      (keyword_alter)
+      (keyword_table)
+      (object_reference
+        name: (identifier))
+      (rename_constraint
+        (keyword_rename)
+        (keyword_constraint)
+        old_name: (identifier)
+        (keyword_to)
+        new_name: (identifier))))
+  (statement
+    (alter_table
+      (keyword_alter)
+      (keyword_table)
+      (object_reference
+        name: (identifier))
+      (validate_constraint
+        (keyword_validate)
+        (keyword_constraint)
+        name: (identifier)))))
+
+================================================================================
+PostgreSQL: ADD CONSTRAINT NOT VALID
+================================================================================
+
+ALTER TABLE t ADD CONSTRAINT c CHECK (a > 0) NOT VALID;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (alter_table
+      (keyword_alter)
+      (keyword_table)
+      (object_reference
+        name: (identifier))
+      (add_constraint
+        (keyword_add)
+        (keyword_constraint)
+        (identifier)
+        (constraint
+          (keyword_check)
+          (binary_expression
+            left: (field
+              name: (identifier))
+            right: (literal)))
+        (keyword_not)
+        (keyword_valid)))))
+
+================================================================================
+PostgreSQL: ALTER TRIGGER RENAME
+================================================================================
+
+ALTER TRIGGER trg ON t RENAME TO trg2;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (alter_trigger
+      (keyword_alter)
+      (keyword_trigger)
+      name: (identifier)
+      (keyword_on)
+      (object_reference
+        name: (identifier))
+      (keyword_rename)
+      (keyword_to)
+      new_name: (identifier))))

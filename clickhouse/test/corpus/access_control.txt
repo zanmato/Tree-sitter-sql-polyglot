@@ -160,3 +160,22 @@ CREATE SETTINGS PROFILE p1 SETTINGS PROFILE 'base' TO r1;
       profile: (literal)
       (keyword_to)
       (identifier))))
+
+================================================================================
+ClickHouse: role grant WITH ADMIN OPTION
+================================================================================
+
+GRANT admin TO joe WITH ADMIN OPTION;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (ch_grant_statement
+      (keyword_grant)
+      (identifier)
+      (keyword_to)
+      (identifier)
+      (keyword_with)
+      (keyword_admin)
+      (keyword_option))))

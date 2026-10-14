@@ -53,3 +53,23 @@ DROP PROCEDURE IF EXISTS public.my_procedure CASCADE;
         (identifier)
         (identifier))
       (keyword_cascade))))
+
+================================================================================
+CALL a procedure
+================================================================================
+
+CALL my_proc(1, 'a');
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (call_statement
+      (keyword_call)
+      (invocation
+        (object_reference
+          name: (identifier))
+        parameter: (term
+          value: (literal))
+        parameter: (term
+          value: (literal))))))

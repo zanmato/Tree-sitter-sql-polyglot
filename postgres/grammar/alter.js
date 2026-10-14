@@ -20,6 +20,56 @@ export default {
     seq($.keyword_set, $.storage_parameters),
     seq($.keyword_reset, paren_list($.identifier, true)),
     seq($.keyword_set, $.keyword_tablespace, field('tablespace', $.identifier)),
+    $.rename_constraint,
+    $.validate_constraint,
+    $.alter_trigger_state,
+  ),
+
+  // A constraint added NOT VALID skips checking the existing rows
+  add_constraint: ($, previous) => seq(
+    previous,
+    optional(seq($.keyword_not, $.keyword_valid)),
+  ),
+
+  rename_constraint: $ => seq(
+    $.keyword_rename,
+    $.keyword_constraint,
+    field('old_name', $.identifier),
+    $.keyword_to,
+    field('new_name', $.identifier),
+  ),
+
+  validate_constraint: $ => seq(
+    $.keyword_validate,
+    $.keyword_constraint,
+    field('name', $.identifier),
+  ),
+
+  // {ENABLE [REPLICA | ALWAYS] | DISABLE} TRIGGER {name | ALL | USER}
+  alter_trigger_state: $ => seq(
+    choice(
+      seq($.keyword_enable, optional(choice($.keyword_replica, $.keyword_always))),
+      $.keyword_disable,
+    ),
+    $.keyword_trigger,
+    choice(
+      field('name', $.identifier),
+      $.keyword_all,
+      $.keyword_user,
+    ),
+  ),
+
+  // ALTER TRIGGER name ON table {RENAME TO new | [NO] DEPENDS ON EXTENSION e}
+  alter_trigger: $ => seq(
+    $.keyword_alter,
+    $.keyword_trigger,
+    field('name', $.identifier),
+    $.keyword_on,
+    $.object_reference,
+    choice(
+      seq($.keyword_rename, $.keyword_to, field('new_name', $.identifier)),
+      $._depends_on_extension,
+    ),
   ),
 
   storage_parameters: $ => paren_list($.storage_parameter, true),
@@ -43,6 +93,8 @@ export default {
         optional(seq($.keyword_set, $.keyword_data)),
         $.keyword_type,
         field('type', $._type),
+        // USING expression converts the existing values
+        optional(seq($.keyword_using, field('using', $._expression))),
       ),
       seq(
         $.keyword_set,

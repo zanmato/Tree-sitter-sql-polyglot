@@ -22,3 +22,30 @@ SELECT * FROM t USING SAMPLE 10%;
         (keyword_using)
         (keyword_sample)
         (literal)))))
+
+================================================================================
+DuckDB: TABLESAMPLE and LIMIT percentages
+================================================================================
+
+SELECT * FROM t TABLESAMPLE 10% LIMIT 10%;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (all_fields))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier))
+        (tablesample
+          (keyword_tablesample)
+          (literal)))
+      (limit
+        (keyword_limit)
+        (literal)))))

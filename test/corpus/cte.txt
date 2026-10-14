@@ -596,3 +596,39 @@ FROM included_parts
       (relation
         (object_reference
           (identifier))))))
+
+================================================================================
+CTE with a column list over VALUES
+================================================================================
+
+WITH c (k, n) AS (VALUES ('a', 1), ('b', 2)) SELECT * FROM c;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (keyword_with)
+    (cte
+      name: (identifier)
+      argument: (identifier)
+      argument: (identifier)
+      (keyword_as)
+      (statement
+        (values
+          (keyword_values)
+          (list
+            (literal)
+            (literal))
+          (list
+            (literal)
+            (literal)))))
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (all_fields))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier))))))

@@ -31,6 +31,7 @@ export default grammar({
     [$.list, $.grouping_set],
     [$.list, $.rollup_element],
     [$.list, $.cube_element],
+    [$.transaction, $.transaction_statement],
     // [$.interval] removed: the interval rule now resolves its trailing-
     // qualifier shift/reduce statically via prec.right (see
     // grammar/expressions.js), so the GLR conflict is no longer needed.
@@ -73,6 +74,7 @@ export default grammar({
         seq(
           choice(
             $.transaction,
+            $.transaction_statement,
             $.statement,
           ),
           ';',
@@ -80,7 +82,10 @@ export default grammar({
       ),
       // optionally, a single statement without a terminating ;
       optional(
-        $.statement,
+        choice(
+          $.transaction_statement,
+          $.statement,
+        ),
       ),
     ),
 

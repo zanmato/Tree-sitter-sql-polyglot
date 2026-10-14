@@ -178,3 +178,62 @@ SELECT * FROM t INTO DUMPFILE '/tmp/x.bin'
         (keyword_into)
         (keyword_dumpfile)
         (literal)))))
+
+================================================================================
+MySQL: NATURAL JOIN without a condition
+================================================================================
+
+SELECT a FROM t NATURAL JOIN o;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (field
+            name: (identifier)))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier)))
+      (join
+        (keyword_natural)
+        (keyword_join)
+        (relation
+          (object_reference
+            name: (identifier)))))))
+
+================================================================================
+MySQL: set operation with a trailing ORDER BY and LIMIT
+================================================================================
+
+(SELECT 1) UNION (SELECT 2) ORDER BY 1 LIMIT 1;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (set_operation
+      (select
+        (keyword_select)
+        (select_expression
+          (term
+            value: (literal))))
+      operation: (keyword_union)
+      (select
+        (keyword_select)
+        (select_expression
+          (term
+            value: (literal))))
+      (order_by
+        (keyword_order)
+        (keyword_by)
+        (order_target
+          (literal)))
+      (limit
+        (keyword_limit)
+        (literal)))))

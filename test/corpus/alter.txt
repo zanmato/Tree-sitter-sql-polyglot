@@ -1098,3 +1098,26 @@ ALTER TABLE table_name
             (column
               (identifier))))))))
 
+================================================================================
+ALTER TABLE ADD an unnamed UNIQUE constraint
+================================================================================
+
+ALTER TABLE t ADD UNIQUE (a, b);
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (alter_table
+      (keyword_alter)
+      (keyword_table)
+      (object_reference
+        name: (identifier))
+      (add_constraint
+        (keyword_add)
+        (constraint)
+        (constraint
+          (column
+            name: (identifier))
+          (column
+            name: (identifier)))))))

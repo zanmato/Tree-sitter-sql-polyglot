@@ -25,12 +25,13 @@ export default {
     )),
   ),
 
-  // UNPIVOT tbl ON (cols) INTO NAME n VALUE v [AS alias]
+  // UNPIVOT tbl ON cols | (cols) INTO NAME n VALUE v [AS alias]
   unpivot_statement: $ => seq(
     $.keyword_unpivot,
     $.object_reference,
     $.keyword_on,
     choice(
+      comma_list(field('col', $.identifier), true),
       paren_list(field('col', $.identifier), true),
       comma_list(
         seq(

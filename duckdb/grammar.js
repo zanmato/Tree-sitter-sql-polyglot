@@ -1,5 +1,5 @@
 import base from '../grammar.js';
-import { optional_parenthesis, make_keyword, wrapped_in_parenthesis } from '../grammar/helpers.js';
+import { comma_list, optional_parenthesis, make_keyword, paren_list, wrapped_in_parenthesis } from '../grammar/helpers.js';
 import duckdb_select_rules from './grammar/select.js';
 import duckdb_pivot_rules from './grammar/pivot.js';
 import duckdb_expression_rules from './grammar/expressions.js';
@@ -11,6 +11,9 @@ export default grammar(base, {
   name: 'duckdb_sql',
 
   conflicts: $ => [
+    // Standalone transaction control and the transaction block share
+    // their opening until the statement ends (base transaction_statement).
+    [$.transaction, $.transaction_statement],
     [$.object_reference, $._qualified_field],
     [$.field, $._qualified_field],
     [$._column, $._qualified_field],
@@ -44,7 +47,53 @@ export default grammar(base, {
     [$.list, $.pivot_statement],
   ],
 
+  // Dollar-quoted strings ($$ … $$), as in PostgreSQL, from the shared scanner
+  externals: $ => [
+    $._dollar_quoted_string_start_tag,
+    $._dollar_quoted_string_end_tag,
+    $._dollar_quoted_string,
+  ],
+
   rules: {
+
+    // DuckDB takes E'…' escape strings and $$ … $$ dollar quoting
+    _literal_string: $ => prec(
+      1,
+      choice(
+        $._single_quote_string,
+        $._duckdb_escape_string,
+        $._dollar_quoted_string,
+      ),
+    ),
+
+    _duckdb_escape_string: _ => /(e|E)'([^']|\\')*'/,
+
+    // Base transaction control plus PostgreSQL-style BEGIN [TRANSACTION]
+    transaction_statement: $ => choice(
+      seq(
+        $.keyword_begin,
+        optional($.keyword_transaction),
+      ),
+      seq(
+        $.keyword_start,
+        $.keyword_transaction,
+        optional(
+          seq(
+            $.transaction_mode,
+            repeat(
+              seq(
+                optional(','),
+                $.transaction_mode,
+              ),
+            ),
+          ),
+        ),
+      ),
+      seq(
+        choice($.keyword_commit, $.keyword_rollback, $.keyword_abort),
+        optional(choice($.keyword_transaction, $.keyword_work)),
+      ),
+    ),
 
     statement: $ => seq(
       optional(seq(
@@ -81,6 +130,8 @@ export default grammar(base, {
         $.set_config_statement,
         $.reset_config_statement,
         $.set_variable_statement,
+        $.pragma_statement,
+        $.values,
       ),
     ),
 
@@ -142,7 +193,8 @@ export default grammar(base, {
       optional($.returning),
     ),
 
-    // base insert plus INSERT OR REPLACE|IGNORE and ON CONFLICT upsert
+    // base insert plus INSERT OR REPLACE|IGNORE, BY NAME|POSITION and the
+    // ON CONFLICT upsert
     insert: $ => seq(
       $.keyword_insert,
       optional(seq($.keyword_or, choice($.keyword_replace, $.keyword_ignore))),
@@ -154,12 +206,183 @@ export default grammar(base, {
           field('alias', $.identifier),
         ),
       ),
+      optional(seq($.keyword_by, choice($.keyword_name, $.keyword_position))),
       choice(
         $._insert_values,
         $._set_values,
+        seq($.keyword_default, $.keyword_values),
       ),
       optional($._on_conflict),
     ),
+
+    // DuckDB: DELETE FROM t [AS x] [USING other, …] [WHERE …]
+    _delete_from: $ => seq(
+      $.keyword_from,
+      optional($.keyword_only),
+      $.object_reference,
+      optional($._alias),
+      optional(seq($.keyword_using, comma_list($.relation, true))),
+      optional($.where),
+    ),
+
+    // CREATE [OR REPLACE] [TEMP] TABLE [IF NOT EXISTS] name …
+    create_table: $ => prec.left(
+      seq(
+        $.keyword_create,
+        optional($._or_replace),
+        optional($._temporary),
+        $.keyword_table,
+        optional($._if_not_exists),
+        $.object_reference,
+        seq(
+          optional($.column_definitions),
+          optional(seq($.keyword_as, $.create_query)),
+        ),
+      ),
+    ),
+
+    _drop_statement: $ => seq(
+      choice(
+        $.drop_table,
+        $.drop_view,
+        $.drop_materialized_view,
+        $.drop_index,
+        $.drop_type,
+        $.drop_schema,
+        $.drop_database,
+        $.drop_role,
+        $.drop_sequence,
+        $.drop_function,
+        $.drop_procedure,
+        $.drop_macro,
+      ),
+    ),
+
+    // DROP MACRO [TABLE] [IF EXISTS] name
+    drop_macro: $ => seq(
+      $.keyword_drop,
+      $.keyword_macro,
+      optional($.keyword_table),
+      optional($._if_exists),
+      $.object_reference,
+    ),
+
+    // PRAGMA name | PRAGMA name = value | PRAGMA name(arguments)
+    pragma_statement: $ => prec.right(seq(
+      $.keyword_pragma,
+      field('name', $.identifier),
+      optional(
+        choice(
+          seq('=', field('value', $._expression)),
+          paren_list($._expression),
+        ),
+      ),
+    )),
+
+    // LIMIT n [%], with $n parameters and, inside a table macro, a
+    // parameter name: OFFSET n
+    limit: $ => prec.right(seq(
+      $.keyword_limit,
+      choice($.literal, $.parameter, $.field),
+      optional(choice('%', $.keyword_percent)),
+      optional($.offset),
+    )),
+
+    offset: $ => seq(
+      $.keyword_offset,
+      choice($.literal, $.parameter, $.field),
+    ),
+
+    // ANSI TABLESAMPLE (n) plus DuckDB's bare size: TABLESAMPLE 10%
+    tablesample: $ => prec.right(seq(
+      $.keyword_tablesample,
+      choice(
+        seq(
+          optional(choice($.keyword_bernoulli, $.keyword_system)),
+          '(',
+          $._natural_number,
+          optional(choice($.keyword_rows, $.keyword_percent, '%')),
+          ')',
+        ),
+        seq(
+          alias(choice($._integer, $._decimal_number), $.literal),
+          optional(choice('%', $.keyword_percent, $.keyword_rows)),
+        ),
+      ),
+    )),
+
+    // Base operators plus DuckDB's && (overlap) and := (named argument)
+    op_other: $ => token(
+      choice(
+        '->', '->>', '#>', '#>>', '~', '!~', '~*', '!~*', '|', '&', '#', '<<', '>>',
+        '<<=', '>>=', '##', '<->', '@>', '<@', '&<', '&>', '|>>', '<<|', '&<|',
+        '|&>', '<^', '^>', '?#', '?-', '?|', '?-|', '?||', '@@', '@@@', '@?', '#-',
+        '?&', '?', '-|-', '||', '^@',
+        '&&',
+        ':=',
+      ),
+    ),
+
+    // Base operator table plus ILIKE, ** (power) and // (integer division)
+    binary_expression: $ => choice(
+      ...[
+        ['+', 'binary_plus'],
+        ['-', 'binary_plus'],
+        ['*', 'binary_times'],
+        ['/', 'binary_times'],
+        ['//', 'binary_times'],
+        ['%', 'binary_times'],
+        ['^', 'binary_exp'],
+        ['**', 'binary_exp'],
+        ['=', 'binary_relation'],
+        ['<', 'binary_relation'],
+        ['<=', 'binary_relation'],
+        ['!=', 'binary_relation'],
+        ['>=', 'binary_relation'],
+        ['>', 'binary_relation'],
+        ['<>', 'binary_relation'],
+        [$.op_other, 'binary_other'],
+        [$.keyword_is, 'binary_is'],
+        [$.is_not, 'binary_is'],
+        [$.keyword_ilike, 'pattern_matching'],
+        [$.not_ilike, 'pattern_matching'],
+        [$.keyword_rlike, 'pattern_matching'],
+        [$.not_rlike, 'pattern_matching'],
+        [$.similar_to, 'pattern_matching'],
+        [$.not_similar_to, 'pattern_matching'],
+        [$.distinct_from, 'binary_is'],
+        [$.not_distinct_from, 'binary_is'],
+        [$.at_time_zone, 'binary_other'],
+      ].map(([operator, precedence]) =>
+        prec.left(precedence, seq(
+          field('left', $._expression),
+          field('operator', operator),
+          field('right', $._expression)
+        ))
+      ),
+      ...[
+        [$.keyword_and, 'clause_connective'],
+        [$.keyword_or, 'clause_disjunctive'],
+      ].map(([operator, precedence]) =>
+        prec.left(precedence, seq(
+          field('left', $._expression),
+          field('operator', operator),
+          field('right', $._expression)
+        ))
+      ),
+      ...[
+        [$.keyword_in, 'binary_in'],
+        [$.not_in, 'binary_in'],
+      ].map(([operator, precedence]) =>
+        prec.left(precedence, seq(
+          field('left', $._expression),
+          field('operator', operator),
+          field('right', choice($.list, $.subquery))
+        ))
+      ),
+    ),
+
+    not_ilike: $ => seq($.keyword_not, $.keyword_ilike),
 
     // base _on_conflict plus DuckDB's optional conflict target column list
     _on_conflict: $ => seq(
@@ -222,6 +445,7 @@ export default grammar(base, {
         $.struct_literal,
         $.map_literal,
         $.list_comprehension,
+        $.list_literal,
       ),
     ),
 
@@ -275,6 +499,10 @@ export default grammar(base, {
     keyword_macro:      _ => token(prec(1, make_keyword("macro"))),
     keyword_export:     _ => token(prec(1, make_keyword("export"))),
     keyword_import:     _ => token(prec(1, make_keyword("import"))),
+    keyword_ilike:      _ => token(prec(1, make_keyword("ilike"))),
+    keyword_pragma:     _ => token(prec(1, make_keyword("pragma"))),
+    keyword_position:   _ => token(prec(1, make_keyword("position"))),
+    keyword_abort:      _ => token(prec(1, make_keyword("abort"))),
     keyword_read_csv:       _ => token(prec(1, /[Rr][Ee][Aa][Dd]_[Cc][Ss][Vv]/)),
     keyword_read_csv_auto:  _ => token(prec(1, /[Rr][Ee][Aa][Dd]_[Cc][Ss][Vv]_[Aa][Uu][Tt][Oo]/)),
     keyword_read_parquet:   _ => token(prec(1, /[Rr][Ee][Aa][Dd]_[Pp][Aa][Rr][Qq][Uu][Ee][Tt]/)),

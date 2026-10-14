@@ -35,6 +35,7 @@ export default {
 
   // INSTALL name [FROM 'url' | FROM community | FROM core]
   install_statement: $ => seq(
+    optional($.keyword_force),
     $.keyword_install,
     field('name', choice($.identifier, alias($._literal_string, $.literal))),
     optional(seq(
@@ -58,19 +59,28 @@ export default {
     ),
   ),
 
-  // CREATE [OR REPLACE] MACRO [IF NOT EXISTS] name(params) AS [TABLE] expr
+  // CREATE [OR REPLACE] [TEMP] MACRO [IF NOT EXISTS] name(a, b := default)
+  //   AS expr | AS TABLE query
   create_macro_statement: $ => seq(
     $.keyword_create,
     optional($._or_replace),
+    optional($._temporary),
     $.keyword_macro,
     optional($._if_not_exists),
     $.object_reference,
     '(',
-    optional(comma_list($.identifier, true)),
+    optional(comma_list($.macro_parameter, true)),
     ')',
     $.keyword_as,
-    optional($.keyword_table),
-    $._expression,
+    choice(
+      seq($.keyword_table, $._dml_read),
+      $._expression,
+    ),
+  ),
+
+  macro_parameter: $ => seq(
+    field('name', $.identifier),
+    optional(seq(':=', field('default', $._expression))),
   ),
 
   // EXPORT DATABASE 'path' [(format_option [, ...])]

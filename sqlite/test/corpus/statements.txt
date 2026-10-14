@@ -37,3 +37,118 @@ BEGIN IMMEDIATE TRANSACTION; COMMIT;
     (keyword_immediate)
     (keyword_transaction)
     (keyword_commit)))
+
+================================================================================
+SQLite: standalone transaction control
+================================================================================
+
+BEGIN IMMEDIATE TRANSACTION;
+
+--------------------------------------------------------------------------------
+
+(program
+  (transaction_statement
+    (keyword_begin)
+    (keyword_immediate)
+    (keyword_transaction)))
+
+================================================================================
+SQLite: standalone VALUES
+================================================================================
+
+VALUES (1, 'a'), (2, 'b');
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (values
+      (keyword_values)
+      (list
+        (literal)
+        (literal))
+      (list
+        (literal)
+        (literal)))))
+
+================================================================================
+SQLite: ANALYZE
+================================================================================
+
+ANALYZE; ANALYZE main.t;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (analyze_statement
+      (keyword_analyze)))
+  (statement
+    (analyze_statement
+      (keyword_analyze)
+      (object_reference
+        schema: (identifier)
+        name: (identifier)))))
+
+================================================================================
+SQLite: DROP TRIGGER
+================================================================================
+
+DROP TRIGGER IF EXISTS main.my_trigger;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (drop_trigger
+      (keyword_drop)
+      (keyword_trigger)
+      (keyword_if)
+      (keyword_exists)
+      (object_reference
+        schema: (identifier)
+        name: (identifier)))))
+
+================================================================================
+SQLite: LIMIT offset, count
+================================================================================
+
+SELECT a FROM t LIMIT 5, 10;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (field
+            name: (identifier)))))
+    (from
+      (keyword_from)
+      (relation
+        (object_reference
+          name: (identifier)))
+      (limit
+        (keyword_limit)
+        (literal)
+        (literal)))))
+
+================================================================================
+SQLite: INSERT DEFAULT VALUES
+================================================================================
+
+INSERT INTO t DEFAULT VALUES;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (insert
+      (keyword_insert)
+      (keyword_into)
+      (object_reference
+        name: (identifier))
+      (keyword_default)
+      (keyword_values))))

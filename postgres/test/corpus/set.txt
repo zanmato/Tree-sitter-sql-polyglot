@@ -91,3 +91,21 @@ RESET ALL;
     (reset_statement
       (keyword_reset)
       (keyword_all))))
+
+================================================================================
+PostgreSQL: SET a list
+================================================================================
+
+SET search_path TO a, b;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (set_statement
+      (keyword_set)
+      (object_reference
+        name: (identifier))
+      (keyword_to)
+      (identifier)
+      (identifier))))

@@ -15,6 +15,9 @@ export default grammar(base, {
   name: 'bigquery_sql',
 
   conflicts: $ => [
+    // Standalone transaction control and the transaction block share
+    // their opening until the statement ends (base transaction_statement).
+    [$.transaction, $.transaction_statement],
     // Inherited base conflicts
     [$.object_reference, $._qualified_field],
     [$.field, $._qualified_field],

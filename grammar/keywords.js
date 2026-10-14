@@ -255,6 +255,8 @@ export default {
   keyword_uncommitted: _ => make_keyword("uncommitted"),
   keyword_deferrable: _ => make_keyword("deferrable"),
   keyword_zone: _ => make_keyword("zone"),
+  keyword_call: _ => make_keyword("call"),
+  keyword_chain: _ => make_keyword("chain"),
   keyword_immediate: _ => make_keyword("immediate"),
   keyword_deferred: _ => make_keyword("deferred"),
   keyword_constraints    : _ => make_keyword("constraints"),
