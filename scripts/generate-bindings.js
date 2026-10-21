@@ -182,24 +182,12 @@ fn inflate(src_dir: &Path, ident: &str, file: &str) -> PathBuf {
     out_path
 }
 
-/// lib.rs \`include_str!\`s each enabled dialect's highlights.bundled.scm. A
-/// published crate ships them; a git checkout has to build them, which takes
-/// Node (scripts/bundle-highlights.js, the same step inflate-parsers.js runs).
+/// lib.rs \`include_str!\`s each enabled dialect's highlights.bundled.scm,
+/// which is committed (scripts/bundle-highlights.js writes it), so building
+/// needs no Node and never writes into the source tree.
 fn bundle_highlights(dir: &str) {
     let bundle = Path::new(dir).join("queries").join("highlights.bundled.scm");
     println!("cargo:rerun-if-changed={}", bundle.display());
-    if bundle.exists() {
-        return;
-    }
-    let status = std::process::Command::new("node")
-        .args(["scripts/bundle-highlights.js", dir])
-        .status();
-    if !matches!(status, Ok(s) if s.success()) || !bundle.exists() {
-        panic!(
-            "missing {} and could not build it: run \`node scripts/inflate-parsers.js\` (needs Node)",
-            bundle.display()
-        );
-    }
 }
 
 fn compile(name: &str, ident: &str, src_dir: &Path) {

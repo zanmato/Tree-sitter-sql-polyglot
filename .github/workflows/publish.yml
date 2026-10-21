@@ -121,8 +121,8 @@ jobs:
       # time and dies with ModuleNotFoundError without it. Upstream's
       # package-pypi.yml has no brotli dependency, so keep this addition when
       # re-diffing against it.
-      # setup.py packages each dialect's highlights.bundled.scm, a gitignored
-      # build output generated from the queries and node-types.json.br.
+      # setup.py packages each dialect's highlights.bundled.scm. They are
+      # committed, and regenerating them here keeps a stale one out of a release.
       - run: node scripts/bundle-highlights.js
       - run: pip install --upgrade pip build setuptools wheel brotli
       - run: python -mbuild -n -s
@@ -190,8 +190,8 @@ jobs:
           done < <(jq -r '.grammars[].path // "."' tree-sitter.json)
         env:
           TREE_SITTER_ABI_VERSION: 15
-      # setup.py packages each dialect's highlights.bundled.scm, a gitignored
-      # build output generated from the queries and node-types.json.br.
+      # setup.py packages each dialect's highlights.bundled.scm. They are
+      # committed, and regenerating them here keeps a stale one out of a release.
       - run: node scripts/bundle-highlights.js
       - uses: pypa/cibuildwheel@v4.1
         with:

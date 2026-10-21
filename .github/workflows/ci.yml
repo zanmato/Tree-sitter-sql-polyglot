@@ -161,6 +161,13 @@ jobs:
         if: matrix.shard == 'base'
         run: node scripts/bundle-highlights.js --check
 
+      # The bundles are committed so building the crate needs no Node.
+      - name: Bundled highlights are up to date
+        if: matrix.shard == 'base'
+        run: |
+          node scripts/bundle-highlights.js
+          git diff --exit-code -- '*/queries/highlights.bundled.scm'
+
       - name: Run dialect corpus tests
         if: matrix.dialects != ''
         run: |

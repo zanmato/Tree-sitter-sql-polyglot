@@ -100,7 +100,7 @@ scripts/
   generate.js                   # Hash-cached wrapper around tree-sitter generate
   generate-all.js               # Generates every parser, concurrency capped by memory
   test-keywords.sh              # Checks keyword and highlights.scm sync
-  bundle-highlights.js          # Builds <dialect>/queries/highlights.bundled.scm (gitignored) for the packages
+  bundle-highlights.js          # Builds <dialect>/queries/highlights.bundled.scm (committed) for the packages
   bump-version.sh               # Bumps the version in all 5 manifest files
   docs-prep.js                  # Prepares generated pages for the VitePress site
 bindings/                       # Node/Python/Rust/Go/Swift language bindings
@@ -195,9 +195,9 @@ dispatch list has to re-enumerate all base alternatives alongside the new ones.
 
    The Rust/Node/Python packages ship a standalone per-dialect query,
    `<dialect>/queries/highlights.bundled.scm` (base + parent chain + dialect, minus whatever the
-   dialect's grammar lacks). It is a gitignored build output like `parser.c`:
-   `scripts/inflate-parsers.js` regenerates it, or run `node scripts/bundle-highlights.js` directly
-   after editing a `highlights.scm`. Never commit it.
+   dialect's grammar lacks). It is committed, like the compressed parsers, so building the Rust
+   crate needs no Node: run `node scripts/bundle-highlights.js` after editing a `highlights.scm`
+   or regenerating a parser, and commit the result. CI fails when a bundle is out of date.
 
 7. Add a corpus test case to the relevant file in `test/corpus/`.
 

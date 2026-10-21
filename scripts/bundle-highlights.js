@@ -17,10 +17,12 @@
  * inside a top-level [...] list, that names a node type, field or anonymous
  * token missing from the dialect's node-types.json.
  *
- * The bundles are build outputs, gitignored like parser.c: inflate-parsers.js
- * (run by `npm install` and before every Rust/Python/Go/Swift build in CI and
- * publish.yml) calls writeBundles() after inflating the parsers. The Cargo
- * `include` list and npm `files` list ship them regardless of .gitignore.
+ * The bundles are committed, like the compressed parsers, so building the Rust
+ * crate from a git checkout needs no Node. Run this after editing a
+ * highlights.scm or regenerating a parser, and commit the result. CI checks
+ * that they are up to date. inflate-parsers.js (run by `npm install` and
+ * before every Rust/Python/Go/Swift build in CI and publish.yml) still calls
+ * writeBundles() after inflating the parsers.
  *
  * --check writes nothing and fails if a keyword the dialect's parser can
  * produce (one in its node-types.json) has no capture in its bundle: the
