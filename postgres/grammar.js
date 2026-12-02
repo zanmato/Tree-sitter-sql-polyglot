@@ -36,6 +36,7 @@ export default grammar(base, {
     $._dollar_quoted_string_start_tag,
     $._dollar_quoted_string_end_tag,
     $._dollar_quoted_string,
+    $.dollar_quoted_body,
   ],
 
   rules: {
@@ -616,11 +617,29 @@ export default grammar(base, {
       $.alter_event_trigger_statement,
     ),
 
-    // PostgreSQL: DO $$ ... $$ anonymous block
+    // Keep delimiters outside the body captured by editor injections.
+    dollar_quoted_code: $ => seq(
+      alias($._dollar_quoted_string_start_tag, $.dollar_quote_delimiter),
+      optional($.dollar_quoted_body),
+      alias($._dollar_quoted_string_end_tag, $.dollar_quote_delimiter),
+    ),
+
     do_statement: $ => seq(
       $.keyword_do,
-      optional(seq($.keyword_language, $.identifier)),
-      $._dollar_quoted_string,
+      choice(
+        seq($.function_language, $.dollar_quoted_code),
+        seq($.dollar_quoted_code, optional($.function_language)),
+      ),
+    ),
+
+    function_body: ($, original) => choice(
+      original,
+      seq($.keyword_as, $.dollar_quoted_code),
+    ),
+
+    procedure_body: ($, original) => choice(
+      original,
+      seq($.keyword_as, $.dollar_quoted_code),
     ),
 
     // PostgreSQL: override cte to add SEARCH/CYCLE clauses (PG 14+)

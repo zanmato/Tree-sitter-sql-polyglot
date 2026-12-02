@@ -9,7 +9,11 @@ DO $$ BEGIN RAISE NOTICE 'hello'; END $$;
 (program
   (statement
     (do_statement
-      (keyword_do))))
+      (keyword_do)
+      (dollar_quoted_code
+        (dollar_quote_delimiter)
+        (dollar_quoted_body)
+        (dollar_quote_delimiter)))))
 
 ================================================================================
 PostgreSQL: DO with explicit LANGUAGE
@@ -23,5 +27,10 @@ DO LANGUAGE plpgsql $$ BEGIN NULL; END $$;
   (statement
     (do_statement
       (keyword_do)
-      (keyword_language)
-      (identifier))))
+      (function_language
+        (keyword_language)
+        (identifier))
+      (dollar_quoted_code
+        (dollar_quote_delimiter)
+        (dollar_quoted_body)
+        (dollar_quote_delimiter)))))

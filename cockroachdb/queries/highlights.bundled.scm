@@ -567,6 +567,11 @@
   (keyword_session_user)
 ] @function.builtin
 
+[
+  (dollar_quote_delimiter)
+  (dollar_quoted_body)
+] @string
+
 ; ── cockroachdb/queries/highlights.scm ──────────────────────────────────────
 
 [

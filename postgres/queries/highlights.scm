@@ -179,3 +179,9 @@
   (keyword_current_user)
   (keyword_session_user)
 ] @function.builtin
+
+; An editor can overlay an embedded-language injection on the string body.
+[
+  (dollar_quote_delimiter)
+  (dollar_quoted_body)
+] @string
