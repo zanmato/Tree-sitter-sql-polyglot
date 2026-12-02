@@ -116,3 +116,47 @@ CREATE FUNCTION g() RETURNS integer AS $$SELECT 1$$ LANGUAGE sql;
       (function_language
         (keyword_language)
         (identifier)))))
+
+================================================================================
+Language names written as string literals
+================================================================================
+
+CREATE FUNCTION f() RETURNS void AS $BODY$BEGIN NULL; END$BODY$ LANGUAGE 'plpgsql' VOLATILE COST 100;
+DO LANGUAGE 'plpgsql' $$BEGIN NULL; END$$;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (create_function
+      (keyword_create)
+      (keyword_function)
+      (object_reference
+        name: (identifier))
+      (function_arguments)
+      (keyword_returns)
+      custom_type: (object_reference
+        name: (identifier))
+      (function_body
+        (keyword_as)
+        (dollar_quoted_code
+          (dollar_quote_delimiter)
+          (dollar_quoted_body)
+          (dollar_quote_delimiter)))
+      (function_language
+        (keyword_language)
+        (literal))
+      (function_volatility
+        (keyword_volatile))
+      (function_cost
+        (keyword_cost))))
+  (statement
+    (do_statement
+      (keyword_do)
+      (function_language
+        (keyword_language)
+        (literal))
+      (dollar_quoted_code
+        (dollar_quote_delimiter)
+        (dollar_quoted_body)
+        (dollar_quote_delimiter)))))

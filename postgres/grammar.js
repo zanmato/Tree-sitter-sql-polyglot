@@ -632,6 +632,13 @@ export default grammar(base, {
       ),
     ),
 
+    // PostgreSQL still accepts the language name as a string literal, which
+    // pgAdmin writes (LANGUAGE 'plpgsql').
+    function_language: ($, original) => choice(
+      original,
+      seq($.keyword_language, alias($._single_quote_string, $.literal)),
+    ),
+
     function_body: ($, original) => choice(
       original,
       seq($.keyword_as, $.dollar_quoted_code),
