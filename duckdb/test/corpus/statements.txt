@@ -292,3 +292,62 @@ SELECT a FROM t LIMIT $1 OFFSET $2;
         (offset
           (keyword_offset)
           (parameter))))))
+
+================================================================================
+DuckDB: LATERAL subquery and function in a FROM list
+================================================================================
+
+SELECT x.w, g FROM (SELECT 3 n) a, LATERAL (SELECT a.n + 1 w) x, LATERAL range(a.n) g;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (field
+            (object_reference
+              name: (identifier))
+            name: (identifier)))
+        (term
+          value: (field
+            name: (identifier)))))
+    (from
+      (keyword_from)
+      (relation
+        (subquery
+          (select
+            (keyword_select)
+            (select_expression
+              (term
+                value: (literal)
+                alias: (identifier)))))
+        alias: (identifier))
+      (relation
+        (keyword_lateral)
+        (subquery
+          (select
+            (keyword_select)
+            (select_expression
+              (term
+                value: (binary_expression
+                  left: (field
+                    (object_reference
+                      name: (identifier))
+                    name: (identifier))
+                  right: (literal))
+                alias: (identifier)))))
+        alias: (identifier))
+      (relation
+        (keyword_lateral)
+        (invocation
+          (object_reference
+            name: (identifier))
+          parameter: (term
+            value: (field
+              (object_reference
+                name: (identifier))
+              name: (identifier))))
+        alias: (identifier)))))

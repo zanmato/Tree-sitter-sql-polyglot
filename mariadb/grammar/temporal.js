@@ -1,4 +1,5 @@
 import { comma_list, wrapped_in_parenthesis } from "../../grammar/helpers.js";
+import { lateral_relation } from "../../grammar/statements/select.js";
 
 export default {
 
@@ -20,22 +21,25 @@ export default {
   // [$.relation] GLR conflict fork, breaking `… FROM t FOR UPDATE` (the
   // locking clause inherited from mysql). Without the static resolution GLR
   // explores both; SYSTEM_TIME vs UPDATE disambiguates one token later.
-  relation: $ => seq(
-    choice(
-      $.subquery,
-      $.invocation,
-      $.json_table,
-      $.object_reference,
-      wrapped_in_parenthesis($.values),
-    ),
-    optional($.tablesample),
-    optional($._for_system_time),
-    optional(
-      seq(
-        $._alias,
-        optional(alias($._column_list, $.list)),
+  relation: $ => choice(
+    seq(
+      choice(
+        $.subquery,
+        $.invocation,
+        $.json_table,
+        $.object_reference,
+        wrapped_in_parenthesis($.values),
+      ),
+      optional($.tablesample),
+      optional($._for_system_time),
+      optional(
+        seq(
+          $._alias,
+          optional(alias($._column_list, $.list)),
+        ),
       ),
     ),
+    lateral_relation($, $.subquery),
   ),
 
 };

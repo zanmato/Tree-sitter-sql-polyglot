@@ -30,6 +30,26 @@ export function fromClause($, { limit = false, offsetFetch = true } = {}) {
   );
 }
 
+// A LATERAL relation in a FROM list, for dialects whose relation takes one.
+// It is spelled as lateral_join and lateral_cross_join spell their relation,
+// so the parser can follow both until the dialect's precedence on those rules
+// decides.
+export function lateral_relation($, source) {
+  return seq(
+    $.keyword_lateral,
+    source,
+    optional(
+      choice(
+        seq(
+          $.keyword_as,
+          field('alias', $.identifier),
+        ),
+        field('alias', $.identifier),
+      ),
+    ),
+  );
+}
+
 // Inlined rather than a rule of its own: lateral_join spells the same
 // keywords, and a separate rule would make the parser reduce before it knows
 // which join it is reading.

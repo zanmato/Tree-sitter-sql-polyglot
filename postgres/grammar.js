@@ -137,6 +137,7 @@ export default grammar(base, {
         choice(
           $.subquery,
           $._function_relation,
+          seq($.keyword_lateral, choice($.subquery, $._function_relation)),
           $.object_reference,
           wrapped_in_parenthesis($.values),
         ),
@@ -162,7 +163,9 @@ export default grammar(base, {
       $.relation,
     )),
 
-    lateral_join: $ => seq(
+    // A relation may be LATERAL too, so JOIN LATERAL would also read as a
+    // join of a lateral relation; precedence keeps the lateral join nodes.
+    lateral_join: $ => prec(1, seq(
       optional(
         choice(
           // lateral joins cannot be right!
@@ -184,9 +187,9 @@ export default grammar(base, {
         $.keyword_true,
         $.keyword_false,
       ),
-    ),
+    )),
 
-    lateral_cross_join: $ => seq(
+    lateral_cross_join: $ => prec(1, seq(
       $.keyword_cross,
       $.keyword_join,
       $.keyword_lateral,
@@ -195,7 +198,7 @@ export default grammar(base, {
         $.subquery,
       ),
       optional($._relation_alias),
-    ),
+    )),
 
     // Base operators plus && (overlap) for arrays and ranges
     op_other: $ => token(

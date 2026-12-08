@@ -837,3 +837,71 @@ WITH c (k, n) AS (VALUES ('a', 1)) SELECT * FROM c;
       (relation
         (object_reference
           name: (identifier))))))
+
+================================================================================
+PostgreSQL: LATERAL subquery and function in a FROM list
+================================================================================
+
+SELECT x.w, g FROM (SELECT 1) a, LATERAL (SELECT lower(t) w FROM regexp_split_to_table('a b', ' ') t) x, LATERAL generate_series(1, 3) g;
+
+--------------------------------------------------------------------------------
+
+(program
+  (statement
+    (select
+      (keyword_select)
+      (select_expression
+        (term
+          value: (field
+            (object_reference
+              name: (identifier))
+            name: (identifier)))
+        (term
+          value: (field
+            name: (identifier)))))
+    (from
+      (keyword_from)
+      (relation
+        (subquery
+          (select
+            (keyword_select)
+            (select_expression
+              (term
+                value: (literal)))))
+        alias: (identifier))
+      (relation
+        (keyword_lateral)
+        (subquery
+          (select
+            (keyword_select)
+            (select_expression
+              (term
+                value: (invocation
+                  (object_reference
+                    name: (identifier))
+                  parameter: (term
+                    value: (field
+                      name: (identifier))))
+                alias: (identifier))))
+          (from
+            (keyword_from)
+            (relation
+              (invocation
+                (object_reference
+                  name: (identifier))
+                parameter: (term
+                  value: (literal))
+                parameter: (term
+                  value: (literal)))
+              alias: (identifier))))
+        alias: (identifier))
+      (relation
+        (keyword_lateral)
+        (invocation
+          (object_reference
+            name: (identifier))
+          parameter: (term
+            value: (literal))
+          parameter: (term
+            value: (literal)))
+        alias: (identifier)))))

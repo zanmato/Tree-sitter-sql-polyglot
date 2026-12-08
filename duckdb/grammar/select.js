@@ -1,4 +1,5 @@
 import { comma_list, wrapped_in_parenthesis, optional_parenthesis, paren_list, make_keyword } from '../../grammar/helpers.js';
+import { lateral_relation } from '../../grammar/statements/select.js';
 
 export default {
 
@@ -204,25 +205,33 @@ export default {
   // Override relation to allow bare string literal as a FROM source and file_reader
   // e.g. SELECT * FROM '*.parquet' or SELECT * FROM ['a.parquet','b.parquet']
   relation: $ => prec.right(
-    seq(
-      choice(
-        $.subquery,
-        $.file_reader,
-        $.invocation,
-        $.object_reference,
-        alias($._literal_string, $.literal),
-        // FROM (PIVOT …) and FROM (UNPIVOT …)
-        wrapped_in_parenthesis(choice($.pivot_statement, $.unpivot_statement)),
-      ),
-      optional($.tablesample),
-      optional(
-        seq(
-          $._alias,
-          optional(alias($._column_list, $.list)),
+    choice(
+      seq(
+        choice(
+          $.subquery,
+          $.file_reader,
+          $.invocation,
+          $.object_reference,
+          alias($._literal_string, $.literal),
+          // FROM (PIVOT …) and FROM (UNPIVOT …)
+          wrapped_in_parenthesis(choice($.pivot_statement, $.unpivot_statement)),
+        ),
+        optional($.tablesample),
+        optional(
+          seq(
+            $._alias,
+            optional(alias($._column_list, $.list)),
+          ),
         ),
       ),
+      lateral_relation($, choice($.invocation, $.subquery)),
     ),
   ),
+
+  // A relation may be LATERAL too, so JOIN LATERAL would also read as a join
+  // of a lateral relation; precedence keeps the lateral join nodes.
+  lateral_join: ($, previous) => prec(1, previous),
+  lateral_cross_join: ($, previous) => prec(1, previous),
 
   // Override group_by to add GROUP BY ALL
   group_by: $ => prec.left(seq(

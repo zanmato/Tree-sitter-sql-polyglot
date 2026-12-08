@@ -1,5 +1,6 @@
 import base from '../grammar.js';
 import { comma_list, optional_parenthesis, wrapped_in_parenthesis, make_keyword, paren_list } from '../grammar/helpers.js';
+import { lateral_relation } from '../grammar/statements/select.js';
 import mysql_create_rules from './grammar/create.js';
 import mysql_optimize_rules from './grammar/optimize.js';
 import mysql_load_data_rules from './grammar/load_data.js';
@@ -366,24 +367,33 @@ export default grammar(base, {
     )),
 
     // MySQL: relation includes JSON_TABLE
+    // LATERAL goes before a derived table only, not a table function.
     relation: $ => prec.right(
-      seq(
-        choice(
-          $.subquery,
-          $.invocation,
-          $.json_table,
-          $.object_reference,
-          wrapped_in_parenthesis($.values),
-        ),
-        optional($.tablesample),
-        optional(
-          seq(
-            $._alias,
-            optional(alias($._column_list, $.list)),
+      choice(
+        seq(
+          choice(
+            $.subquery,
+            $.invocation,
+            $.json_table,
+            $.object_reference,
+            wrapped_in_parenthesis($.values),
+          ),
+          optional($.tablesample),
+          optional(
+            seq(
+              $._alias,
+              optional(alias($._column_list, $.list)),
+            ),
           ),
         ),
+        lateral_relation($, $.subquery),
       ),
     ),
+
+    // A relation may be LATERAL too, so JOIN LATERAL would also read as a
+    // join of a lateral relation; precedence keeps the lateral join nodes.
+    lateral_join: ($, previous) => prec(1, previous),
+    lateral_cross_join: ($, previous) => prec(1, previous),
 
     // MySQL: GROUP BY supports trailing WITH ROLLUP (no WITH CUBE; MySQL
     // never implemented that form, unlike T-SQL).

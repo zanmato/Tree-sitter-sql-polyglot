@@ -86,20 +86,29 @@ export default grammar(postgres, {
     // Placed inside relation (before the alias) so the token after AS
     // disambiguates: OF → historical read, identifier → alias.
     // No TABLESAMPLE: CockroachDB has no ANSI TABLESAMPLE clause upstream.
+    // A LATERAL relation is spelled as lateral_join spells it, so the two
+    // part only where lateral_join's precedence decides.
     relation: $ => prec.right(
-      seq(
-        choice(
-          $.subquery,
-          $.invocation,
-          $.object_reference,
-          wrapped_in_parenthesis($.values),
-        ),
-        optional($.as_of_clause),
-        optional(
-          seq(
-            $._alias,
-            optional(alias($._column_list, $.list)),
+      choice(
+        seq(
+          choice(
+            $.subquery,
+            $.invocation,
+            $.object_reference,
+            wrapped_in_parenthesis($.values),
           ),
+          optional($.as_of_clause),
+          optional(
+            seq(
+              $._alias,
+              optional(alias($._column_list, $.list)),
+            ),
+          ),
+        ),
+        seq(
+          $.keyword_lateral,
+          choice($.subquery, $._function_relation),
+          optional($._relation_alias),
         ),
       ),
     ),
